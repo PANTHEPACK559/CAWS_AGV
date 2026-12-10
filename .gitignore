@@ -1,0 +1,42 @@
+# OS & Editor
+.DS_Store
+Thumbs.db
+desktop.ini
+~$*
+*.tmp
+*.bak
+
+# Python / C++ caches
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.pytest_cache/
+*.o
+*.obj
+*.exe
+*.dll
+
+# Large third-party binaries, zips, PDFs, and frozen archives (keep local, don't bloat Git)
+caws_offline_validation/python39/
+caws_offline_validation/deps/
+caws_offline_validation/wheels/
+caws_offline_validation/plotting_wheels/
+caws_offline_validation/*.zip
+caws_baseline_archive_20261111/
+gemini-project-mcp/.ngrok/
+tmp/
+.chart-data-oa9kk2/
+*.zip
+*.mat
+*.fig
+*.pdf
+*.mp4
+
+# Heavy sampled CSV / NPZ intermediates (code, configs, small JSON/CSV metrics stay tracked)
+**/dense_states*.csv
+**/matlab_dense_states.csv
+**/local_waypoint_series.csv
+**/*_sampled_drive.csv
+**/*_plot_data.npz
+**/mplconfig/

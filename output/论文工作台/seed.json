@@ -1,0 +1,1250 @@
+{
+  "chapters": [
+    {
+      "id": "intro",
+      "title": "一、绪论",
+      "description": "提出车间搬运任务，说明研究范围、现有缺口和验证路线。",
+      "sections": [
+        {
+          "id": "i-bg",
+          "title": "研究背景与应用需求",
+          "blocks": [
+            {
+              "id": "i-bg-task",
+              "type": "text",
+              "title": "车间搬运的典型动作",
+              "text": "取料后继续前进，按指定朝向通过通道，卸料后倒车退出。窄通道和工位对齐同时限定车身路径、航向和停车行为。"
+            },
+            {
+              "id": "integrated-need",
+              "type": "text",
+              "title": "从车身路线到可执行的轮端参考",
+              "text": "全向搬运任务会安排直行、转弯、横移以及到站停稳后再前进或倒车。车身路线通常只写位置和朝向，实际执行还要给四只舵轮的滚动方向、轮角、转向速率和状态切换时间。\n现场例子用 P2 说明：车从取料位出发，经指定朝向的通道入口，到卸料位停稳，再倒车退出。装卸停稳和转轮预留时间是两件可以分别记录的事。"
+            }
+          ]
+        },
+        {
+          "id": "i-review",
+          "title": "相关工作与文献线索",
+          "blocks": [
+            {
+              "id": "i-review-caws",
+              "type": "text",
+              "title": "C-AWS 文献入口",
+              "text": "Ren Xin 等，A Generic Trajectory Planning Method for Constrained All-Wheel-Steering Robots，IROS 2024。论文 https://arxiv.org/abs/2404.09677 。代码 https://github.com/Rex-sys-hk/AWSPlanning 。\n继续记录四轮转向规划、几何与时间参数化、避障和舵轮执行方面的文献及其验证边界。"
+            }
+          ]
+        },
+        {
+          "id": "i-question",
+          "title": "研究问题",
+          "blocks": [
+            {
+              "id": "i-question-main",
+              "type": "text",
+              "title": "四轮轮端运动能否执行",
+              "text": "低速时轮向约束尺度变小，零速时轮速给不出实际轮角。节点层面的角度与必要平均率通过，仍可能出现行驶段内超限。停稳后还要明确各轮怎样转到起步角度。"
+            },
+            {
+              "id": "integrated-scope",
+              "type": "text",
+              "title": "本文当前明确的三个问题",
+              "text": "1. 速度趋近于零时，速度向量缩小，方向约束的数值尺度随之减小。严格零速时，从车身状态出发无法识别实际机械轮角。\n2. 离散节点和相邻节点平均速率检查可以漏掉行驶段内的瞬时轮角或转向率峰值。\n3. 边界轮向确定后，停车过程还需要满足转向率限值。行驶与停车联合优化可以提前分配转轮量。"
+            },
+            {
+              "id": "integrated-research-scope",
+              "type": "text",
+              "title": "现阶段完成的工作与论文边界",
+              "text": "已经完成 C-AWS 相关离线基线追溯、GSV+W 后端模型、P1/P2/P3 任务及机制对照、轨迹密集复核、停车曲线核验和图表整理。现阶段的结果属于理想滚动运动学轨迹。\n后续系统将接入单台 Mid-360、SLAM、体素占据地图、避障和闭环控制。实车舵轮辨识、导航联调和实体 P2 测试尚待记录。"
+            }
+          ]
+        },
+        {
+          "id": "i-plan",
+          "title": "研究内容与技术路线",
+          "blocks": [
+            {
+              "id": "i-plan-flow",
+              "type": "text",
+              "title": "系统技术路线",
+              "text": "单台 MID360 感知 → SLAM 与定位 → 体素地图 → 前端避障路径 → GSV+W 后端 → 轨迹跟踪与实车验证。\n当前证据是离线运动学实验。论文重点是轮端表达和行驶／停车协同的优化迁移。"
+            },
+            {
+              "id": "integrated-timeline",
+              "type": "text",
+              "title": "已有成果如何进入五章论文",
+              "text": "第 1 章从到站搬运和可执行轮端参考提出问题。\n第 2 章先给刚体运动、轮向、时间参数和感知规划基础。\n第 3 章解释 C-AWS 哪些部分沿用、何处补强、实车拟选和接口待确认项。\n第 4 章放已完成的逐步推导、同条件机制对照、实验图和数据来源。\n第 5 章保存实机路线、参数辨识与实际运行日志，完成后再给实机结论。"
+            },
+            {
+              "id": "integrated-plan-source",
+              "type": "reference",
+              "title": "前后端分阶段实施路线",
+              "url": "D:/llx/毕设选题/当前实施路线_C-AWS前端与后端分阶段验证.md",
+              "text": "用于回查保留前端、验证零速、固定停车位姿时联合转轮等阶段的任务与公平对比原则。"
+            },
+            {
+              "id": "qa-20261210-done-todo-map",
+              "type": "text",
+              "title": "全系统六大模块：已做、待做与各自意义",
+              "text": "① 激光感知（MID-360+IMU）[待做·选型已定]：已完成传感器与地面分割调研；待接入驱动、去畸变、自车及地面过滤；意义在于提供准确实时的无畸变障碍源。\n② 建图与定位（FAST-LIO2+ROG-Map）[待做·架构已定]：确定激光惯性里程计+静态全局二维图+实时局部占据图方案；待实测适配与障碍动态清除接口；意义在于统一世界系并支撑在线重规划。\n③ 全局/前端路径（4WIS多模式Hybrid-A*）[部分已做]：已移植离线前端并冻结P2/P3参考；待接入障碍图碰撞查询、转轮时间代价与遇障重搜索；意义在于提供拓扑正确且模式分支合理的优质初值。\n④ 安全走廊构建（多圆包络凸区域）[待做·近期重点]：已完成车体覆盖圆方案与原理图；待实现沿路径自动生成凸走廊并计入转轮扫掠半径；意义在于把非凸障碍转为后端可微凸约束并留出切换微调空间。\n⑤ 局部轨迹优化（DPtraj迁移+GSV+W）[核心已做]：已完成C-AWS基线诊断、几何—时间分离迁移、G→GS→GSV→GSV+W与22组±75°及±90°验证；待接入安全走廊约束并评估在线耗时；意义在于从根本上保证低速、段内与停车转轮阶段四轮物理可执行。\n⑥ 跟踪控制与实车执行[待做]：已设计停稳转轮状态机；待实车舵轮参数辨识、跟踪控制实现、360°分支执行验证与实测轨迹对齐。"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "principles",
+      "title": "二、感知、SLAM、体素化与规划基础",
+      "description": "记录每个模块的输入、输出、坐标系和基本原理。",
+      "sections": [
+        {
+          "id": "p-lidar",
+          "title": "点云感知与坐标系",
+          "blocks": [
+            {
+              "id": "p-lidar-io",
+              "type": "text",
+              "title": "点云预处理的输入输出",
+              "text": "记录 LiDAR 帧、底盘帧、里程计帧和地图帧。说明时间戳、外参、点云滤波和运动畸变处理。后续补传感器安装图与点云样例。"
+            },
+            {
+              "id": "p-lidar-transform",
+              "type": "formula",
+              "title": "雷达系到车体系与地图系的坐标变换",
+              "latex": "\\begin{bmatrix}\\mathbf{p}_M\\\\1\\end{bmatrix}= T_O^M\\,T_B^O(t)\\,T_L^B\\begin{bmatrix}\\mathbf{p}_L(t)\\\\1\\end{bmatrix},\\qquad T_L^B=\\begin{bmatrix}R_L^B & \\mathbf{t}_L^B\\\\ \\mathbf{0}^\\top & 1\\end{bmatrix}",
+              "text": "p_L(t) 为去畸变后的单帧雷达三维点，T_L^B 为标定的外参变换，T_B^O(t) 为激光惯性里程计输出的车体位姿，T_O^M 为里程计到全局地图的配准变换。自车点云过滤在车体系 B 内按车体几何包络执行，地面过滤后按车高投影为二维占据查询。"
+            }
+          ]
+        },
+        {
+          "id": "p-slam",
+          "title": "SLAM 建图与定位",
+          "blocks": [
+            {
+              "id": "p-slam-io",
+              "type": "text",
+              "title": "建图和定位如何进入系统",
+              "text": "输入为带时间戳的点云和可用的运动观测。输出需要向下游提供一致的地图坐标系与车辆位姿。记录里程计、地图配准和重定位各自的作用。"
+            },
+            {
+              "id": "p-slam-lio-residual",
+              "type": "formula",
+              "title": "激光惯性里程计状态与点到平面残差",
+              "latex": "\\mathbf{x}=\\left[R_B^O,\\,\\mathbf{p}_B^O,\\,\\mathbf{v}_B^O,\\,\\mathbf{b}_g,\\,\\mathbf{b}_a,\\,\\mathbf{g}^O\\right],\\qquad r_j = \\mathbf{n}_j^{\\top}\\!\\left(T_B^O\\,T_L^B\\mathbf{p}_{L,j}-\\mathbf{q}_j\\right)",
+              "text": "采用紧耦合迭代卡尔曼滤波（FAST-LIO2 思路）融合 IMU 预积分与点云特征，n_j 和 q_j 为局部地图中拟合平面的单位法向量与平面点。首版系统采用“同一会话建图并导航”，保证局部障碍查询与里程计坐标系严格一致。"
+            }
+          ]
+        },
+        {
+          "id": "p-voxel",
+          "title": "体素化与占据表达",
+          "blocks": [
+            {
+              "id": "p-voxel-index",
+              "type": "formula",
+              "title": "空间坐标映射到体素索引",
+              "latex": "\\mathbf{k}=\\left\\lfloor\\frac{\\mathbf{p}-\\mathbf{o}}{h}\\right\\rfloor",
+              "text": "按分量取整。p 为点的地图坐标，o 为体素网格原点，h 为体素边长。后续记录占据、未知、空闲的判定以及障碍膨胀依据。"
+            },
+            {
+              "id": "p-voxel-logodds",
+              "type": "formula",
+              "title": "占据概率的对数几率（Log-Odds）动态更新",
+              "latex": "L_t(m_i) = \\operatorname{clip}\\!\\left(L_{t-1}(m_i) + \\log\\frac{p(m_i\\mid z_t)}{1-p(m_i\\mid z_t)},\\; L_{\\min},\\; L_{\\max}\\right)",
+              "text": "沿激光射线经过的体素施加空闲更新（负增量），命中点体素施加占据更新（正增量）。通过限幅对数几率实现障碍出现即刻标记、障碍移走后通过观测射线自动清除，同时保留“未知”体素以支持安全制动边界判断。"
+            }
+          ]
+        },
+        {
+          "id": "p-plan",
+          "title": "路径搜索及轨迹优化",
+          "blocks": [
+            {
+              "id": "p-plan-io",
+              "type": "text",
+              "title": "规划与优化的分工",
+              "text": "前端输出参考位姿序列和运动分支。后端同时处理必须经过的位姿、停车事件、段内速度和各轮状态。给定离散路径后仍需连续几何和时间分配才能评估瞬时转向率。"
+            },
+            {
+              "id": "integrated-paths-layer",
+              "type": "text",
+              "title": "输入折线、原后端轨迹和优化轨迹的区别",
+              "text": "输入给的是一系列参考位姿 [x,y,ψ]。要分析“完全按原路径走”，需要交代相邻点如何连接；要报告瞬时转向率，还需交代时间推进。固定参考折线的示意只诊断指定插值下的几何轮向及折点两侧轮向差。\nB 是已经按原后端或论文公式适配求出的带时间轨迹，可以按其运动模型独立展开。GSV+W 则允许在任务硬位姿之外调整几何和时间，也能给出严格停车中的四轮角度曲线。回放网页把这些证据分别展示。"
+            },
+            {
+              "id": "qa-20261210-time-triad",
+              "type": "formula",
+              "title": "规划耗时、优化计划时长与实车实测时间的三重关系",
+              "latex": "\\begin{aligned}\nT_{\\mathrm{solve}} &= T_{\\mathrm{frontend}} + T_{\\mathrm{IPOPT}},\\\\\nT_{\\mathrm{plan}} &= \\sum_{k} H_k + \\sum_{j} T_{W,j},\\\\\nT_{\\mathrm{meas}} &= T_{\\mathrm{drive,real}} + T_{\\mathrm{turn,real}} + T_{\\mathrm{brake}} + T_{\\mathrm{cmd}} + T_{\\mathrm{settle}} + T_{\\mathrm{wait\\_solve}}.\n\\end{aligned}",
+              "text": "必须严格区分三类时间：T_solve 是计算机求解耗时；T_plan 是优化器输出的物理行驶时长与停车转轮时长之和（当前 P1/P2/P3 汇报的执行总时间）；T_meas 是实车完成任务的总耗时，除真实行驶与转轮外，还计入制动停稳、通信延迟、轮角到位确认等待，以及若遇新障碍必须停车等待重规划时的求解等待时间 T_wait_solve。"
+            },
+            {
+              "id": "qa-20261210-planning-scope",
+              "type": "text",
+              "title": "规划部分是否纳入系统以及分层解耦边界",
+              "text": "规划部分必须纳入完整闭环系统，但与局部优化、跟踪控制分层解耦：\n1. 前端搜索负责避障拓扑路径、运动模式序列、滚动分支 D_i 与粗略切换时间；\n2. 后端优化在固定模式与安全走廊内联合调整局部几何、时间进度与停车转轮过程；\n3. 实车运行时采用“低频前端+局部优化，高频跟踪控制+独立碰撞监测”。遇新障碍先安全刹停，在停稳状态从实测位姿与实测轮角发起重规划，避免把非线性求解耗时直接耦合进高频控制周期。"
+            },
+            {
+              "id": "qa-20261210-follow-polyline",
+              "type": "text",
+              "title": "为什么不能“完全按照原始路径点走”及单靠拉长时间的局限",
+              "text": "1. 折线切线不连续导致轮角跳变：离散路径点直接折线连接时，拐点两侧切线方向存在夹角，车轮需要无穷大转向速率才能瞬间切换方向。\n2. 锁定 2D 路径仅按比例 k 拉长全局时间，虽能把转向速率与滚动速度按 1/k 等比例缩小，但无法修复几何轮角超出机械限位（如 P3 原解 79.77° > 75°），也无法定义严格零速时的轮角过渡，同时会无谓拉长全路段耗时。\n3. 因此必须在任务硬位姿与安全走廊允许范围内，由优化器主动微调局部 2D 进出曲线与切线方向。"
+            }
+          ]
+        },
+        {
+          "id": "p-vehicle",
+          "title": "四轮独立转向基础",
+          "blocks": [
+            {
+              "id": "p-vehicle-state",
+              "type": "text",
+              "title": "车身状态与轮端状态",
+              "text": "车身用位置、航向、平移速度和偏航角速度描述。四个舵轮分别记录机械轮角、转向率和有符号滚动速度。横移时的车身朝向可以与行驶方向不同。"
+            },
+            {
+              "id": "integrated-wheel-metrics",
+              "type": "text",
+              "title": "论文统一使用的轮端指标",
+              "text": "轮角 δᵢ 是舵轮相对车身的朝向，绝对轮角与车辆可用角度范围比较。轮端滚动线速度描述轮子沿轮向滚动的快慢。瞬时转向率是 δᵢ 对真实时间的导数。相邻节点必要平均率是两端同一角度分支上的角差除以段时长，只给出该段必须承担的平均角度变化。\n停车时可以存在滚动线速度为零、舵轮转向率非零的过程。停车中 δᵢ 由执行器模型 W 定义。"
+            },
+            {
+              "id": "p-vehicle-modes-kinematics",
+              "type": "formula",
+              "title": "四轮独立转向三种典型模式的轮端运动学特例",
+              "latex": "\\begin{aligned}\n\\text{① 平行斜移（蟹行）：}&\\quad \\omega=0,\\; \\delta_i=\\operatorname{atan2}(v_y,v_x),\\; u_i=D_i\\sqrt{v_x^2+v_y^2};\\\\\n\\text{② 原地旋转：}&\\quad v_x=v_y=0,\\; \\delta_i=\\operatorname{atan2}(a_i,-b_i)\\text{（或反分支）},\\; u_i=D_i|\\omega|\\|\\mathbf{r}_i\\|;\\\\\n\\text{③ 通用平面运动：}&\\quad \\mathbf{q}_i=\\begin{bmatrix}v_x-\\omega b_i\\\\ v_y+\\omega a_i\\end{bmatrix}=u_i\\begin{bmatrix}\\cos\\delta_i\\\\ \\sin\\delta_i\\end{bmatrix}.\n\\end{aligned}",
+              "text": "阿克曼协调转向、蟹行斜移与原地旋转均是通用刚体轮端映射公式在特定车体速度组合下的特例。当车体切换模式或遇到静止节点 (v_x=v_y=ω=0) 时，第③式右侧退化为零向量，因此需要独立的 W 阶段描述机械轮角过渡。"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "selection",
+      "title": "三、C-AWS 模块选型与四轮问题",
+      "description": "区分外部通用模块、对照基线、本文改进以及待确认的选型。",
+      "sections": [
+        {
+          "id": "m-hardware",
+          "title": "实车与传感器选型",
+          "blocks": [
+            {
+              "id": "m-hardware-status",
+              "type": "text",
+              "title": "当前拟选方案",
+              "text": "拟使用单台 MID360 和煜禾森 FW-mid 四轮四转底盘。待补安装外参、实车尺寸、厂家接口、零速调轮能力与舵轮实际到位时间。\n±75° 和 π/2 rad/s 为现有仿真设定。公开 V2.3.1 手册描述各舵轮可转 360°，实际样车的可用范围和固件命令能力待核对。"
+            }
+          ]
+        },
+        {
+          "id": "m-stack",
+          "title": "感知、SLAM 与体素模块选型",
+          "blocks": [
+            {
+              "id": "m-stack-criteria",
+              "type": "text",
+              "title": "待填选型比较",
+              "text": "列候选方案和证据。比较是否匹配传感器输入、定位稳定性、地图更新与规划接口、算力占用和可部署性。待实测后记录最终取舍。"
+            }
+          ]
+        },
+        {
+          "id": "m-baseline",
+          "title": "C-AWS 前端与后端基线",
+          "blocks": [
+            {
+              "id": "m-baseline-identity",
+              "type": "text",
+              "title": "来源和使用范围",
+              "text": "P2、P3 使用公开 C-AWS 的四轮转向 Hybrid-A* 搜索所得参考。P1 使用人工构造的参考。基线 B 为公开后端的离线运行或基于论文公式的离线适配，按实验记录注明具体来源。"
+            },
+            {
+              "id": "ref-caws-paper",
+              "type": "reference",
+              "title": "C-AWS 原论文",
+              "url": "https://arxiv.org/abs/2404.09677",
+              "text": "第 III-B 节是前端搜索，第 III-C 节是后端轨迹优化。写作时与本研究的离线适配和 GSV+W 改进分别交代。"
+            },
+            {
+              "id": "ref-caws-source",
+              "type": "reference",
+              "title": "作者公开的 AWSPlanning 代码",
+              "url": "https://github.com/Rex-sys-hk/AWSPlanning",
+              "text": "核对公开后端的分段控制、轮端表达及前端代码来源。"
+            },
+            {
+              "id": "integrated-baseline-roles",
+              "type": "text",
+              "title": "B 的身份与三组参考路线的来源",
+              "text": "P1 旧近停实验使用人工构造的 61 个车身参考节点，B 是原公开后端的离线运行对照。P2、P3 以 C-AWS 四轮转向 Hybrid-A* 的离线适配搜索给出参考节点，B 按论文公式和对应任务条件构建。各对比组使用相同的冻结参考与任务约束。\n原方法含模式切换零速、轮角/相邻转角差等约束及时间优化。本研究针对连续轮端状态与停车转轮补强。原论文整套闭环跟踪与 VCU 的效果需要另做系统验证。"
+            },
+            {
+              "id": "integrated-b-rebuild",
+              "type": "formula",
+              "title": "B 保存轨迹的段内重建",
+              "latex": "\\dot{\\mathbf z}(\\tau)=\\dot{\\mathbf z}_k+\\mathbf u_k\\tau,\\qquad \\mathbf z(\\tau)=\\mathbf z_k+\\dot{\\mathbf z}_k\\tau+\\tfrac12\\mathbf u_k\\tau^2",
+              "text": "z=(x,y,ψ) 为车身位姿，τ 是从本区间左端开始计的真实时间。每段采用同一组平移和偏航加速度 uₖ。根据保存的节点状态、控制和段时长展开，逐次计算轮角和转向率，作为 B 连续输出的独立复核。"
+            },
+            {
+              "id": "integrated-baseline-proof",
+              "type": "reference",
+              "title": "P2/P3 原方法与改进方案的对比口径",
+              "url": "D:/llx/毕设选题/11月工作过程/P2_P3_原论文机制与GSVW对比口径_20261119.md",
+              "text": "注明公式级离线适配、节点约束与连续输出、不同停车过程的完整性，以及对比的控制变量。"
+            },
+            {
+              "id": "qa-20261210-lineage",
+              "type": "text",
+              "title": "规划优化部分的来源谱系与本人工作划分",
+              "text": "1. 借鉴 C-AWS（IROS 2024）：4WIS 刚体轮端运动学映射、Hybrid-A* 搜索前端、模式切换零速关键帧框架与轮端问题起点。\n2. 迁移 DPtraj（Science Robotics 2025）：几何路径与时间进度解耦的双层多项式思想；针对 4WIS 非阿克曼平坦特性，保留 (x, y, ψ) 三分量独立五次 Hermite 几何与五次 Bernstein 单调时钟并重新推导轮向。\n3. 参考 4WIS 多模式框架：阿克曼/横移/原地旋转三类模式组织及多圆安全走廊构建思路。\n4. 本人重构与新增（GSV+W 后端）：单位几何轮向 G 消除低速尺度退化、跨段实际转向率连续与平滑 S、物理 C² 与 Jerk 抑波纹及段内密检 V、严格零速独立轮角曲线与联合时间协同 W。"
+            }
+          ]
+        },
+        {
+          "id": "m-problems",
+          "title": "零速模型与物理限制",
+          "blocks": [
+            {
+              "id": "m-problems-split",
+              "type": "text",
+              "title": "两个要分开验证的问题",
+              "text": "低速和零速时，速度向量的数值尺度变小，严格零速处其方向未定义。非零速时，轮端方向有定义，仍可能超过设定轮角或瞬时率限值。固定输入折线诊断与 B 保存轨迹的超限复核分别标注。"
+            },
+            {
+              "id": "integrated-physical-limits",
+              "type": "text",
+              "title": "原后端的轮角见证与实车规格怎么写",
+              "text": "在既定 ±75° 工况，P3 的 78.581° 是倒车末段、轮速仍为 0.523 m/s 的非零速见证。B 在离散节点施加轮角约束，终点零速度向量的扇区约束无法确定行驶侧极限轮向。P2 的行驶问题则体现在瞬时转向率。\n±75°、±90° 和 π/2 rad/s 都应与相应仿真场景绑定。FW-mid 的物理角度范围需要按实机版本与可用接口确认。扩大角度范围仍需处理零速轮向、有限转向率和停车到位。"
+            },
+            {
+              "id": "qa-20261210-failure-vs-limit",
+              "type": "text",
+              "title": "模型失效问题与物理限制问题的严格区分",
+              "text": "两类问题不可混为一谈：\n【一、模型失效问题（数学与数值表达缺陷）】\n1. 低速尺度塌缩：乘积型方向残差随两端轮速平方缩小至 ~1e-8，被求解器容差放行出 29.07 rad/s 的节点率尖峰；\n2. 严格零速奇异：v=0 时轮速向量为 0，atan2 与 vx/|vx| 崩溃（出现 72 行非有限约束、208 行非有限雅可比）；\n3. 离散节点覆盖盲区：仅检节点角差无法覆盖分段常加速度下段内 atan2 曲线的瞬时转向率超限；\n4. 几何奇点 β_i=0：某轮恰好重合于瞬时转动中心（ICM）时几何轮向退化，须以正则域排除。\n【二、物理限制问题（执行器与环境硬约束）】\n舵轮机械角限位（仿真 ±75°/±90°，实车可 360°）、最大转向角速度 Ω=π/2 rad/s、转向角加速度与响应延迟、轮速 ≤2.5 m/s、轮接地点加速度 ≤2.5 m/s²、车体/转轮包络避障安全走廊。"
+            },
+            {
+              "id": "qa-20261210-stop-states-table",
+              "type": "text",
+              "title": "不同运动轨迹需求下停车时车轮的状态与约束条件",
+              "text": "1. 连续低速过弯（P1-a 软参考）：车速非零（~0.044 m/s），轮角由单位几何向量 e_i 连续决定，无独立驻车曲线，受段内转向率 ≤π/2 约束。\n2. 定点长驻车改向（P1-b 固定 4.8s）：v=ω=0 且滚动速度 u_i=0；轮角采用七次 Bernstein 独立曲线完成 124.82° 转向，约束端点一二阶导为 0 及控制点凸包角限/率限。\n3. 复合路线中途停靠（P2-a 固定 / P2-b 自由）：停稳点硬约束 u_i=0；采用三次单调转向曲线，峰值解析限率 1.5|Δδ_i|/T_W ≤ γΩ，P2-b 释放 T_W∈[0.03,5]s 联合优化。\n4. 前进停稳转轮后倒行（P3）：切换点零速且驱动分支由 D++++ 转为 ----；七次 W 与两侧行驶轮向联合优化，将轮差压至 1.156°、停车时间降至 0.030s。\n5. 原地旋转 90°+锁头斜行（v15_p2_spin_crab）：调轮准备阶段 u_i=0 静调至八字形 ±66.42°；原地旋转阶段 v=0, ω≠0；再静调轮角后锁头斜行。"
+            }
+          ]
+        },
+        {
+          "id": "m-corridor",
+          "title": "安全走廊与多圆包络设计（待集成）",
+          "description": "将障碍占据地图转化为局部凸可行域，衔接多模式前端与 GSV+W 连续优化后端。",
+          "blocks": [
+            {
+              "id": "m-corridor-circles",
+              "type": "formula",
+              "title": "车体多圆包络与半空间内缩安全走廊约束",
+              "latex": "\\begin{aligned}\n\\mathbf{c}_m(\\mathbf{q}) &= \\begin{bmatrix}x\\\\y\\end{bmatrix} + R(\\psi)\\mathbf{o}_m, \\qquad m=1,\\dots,M,\\\\\n\\mathbf{a}_j^{\\top}\\mathbf{c}_m(\\mathbf{q}) &\\le b_j - \\rho_m\\|\\mathbf{a}_j\\|_2,\n\\end{aligned}",
+              "text": "o_m 为车体系下第 m 个覆盖圆心偏移，ρ_m 为保守覆盖半径（需把静止转轮时轮缘伸出车体的扫掠包络计入）。平面安全走廊由半空间交集 a_j^T p ≤ b_j 构成，将边界按 ρ_m 内缩后直接作用于刚体位姿 q=[x,y,ψ]^T 推导出的同一组圆心 c_m(q)。"
+            },
+            {
+              "id": "m-corridor-todo",
+              "type": "text",
+              "title": "安全走廊待做实现与切换位姿释放",
+              "text": "已完成车体覆盖圆与原理图设计（output/图件/安全走廊与车体包络示意.svg）。\n下一步待做：① 沿前端参考路径从二维障碍地图自动扩张凸多边形走廊；② 为模式切换节点保留相邻走廊的共同交集安全邻域，允许切换位姿 q_j 与两侧行驶段共同优化；③ 将上述不等式嵌入 GSV+W 后端并验证求解耗时。"
+            }
+          ]
+        },
+        {
+          "id": "m-solution",
+          "title": "解决思路与接口",
+          "blocks": [
+            {
+              "id": "m-solution-gsvw",
+              "type": "text",
+              "title": "G、S、V、W 的职责",
+              "text": "G 用几何方向描述低速轮向。S 处理相邻区间的四轮转向率衔接，并平滑轮角加速度。V 加入真实时间运动连续性、平滑和段内限值。W 独立描述驻留期的机械轮角并联动停车时间。回填输入任务、物理限值、求解配置与输出接口。"
+            },
+            {
+              "id": "integrated-backend-io",
+              "type": "text",
+              "title": "已实现离线接口与求解输出",
+              "text": "实验用 Python 加 CasADi/IPOPT。任务合同记录 [x,y,ψ] 参考点、硬位姿、停车事件、前进/倒行分支与轮端几何限值。初值以及保存的原始决策会和任务合同分别留档。\n后端在固定参考和硬任务基础上求连续车身运动、区间真实时间、四轮轮角/滚动速度/瞬时转向率。启用 W 后另有停车段轮角过程。通过独立复核脚本生成指标、曲线和稠密轨迹。"
+            },
+            {
+              "id": "integrated-input-p2",
+              "type": "reference",
+              "title": "P2 自由停车版任务合同",
+              "url": "D:/llx/毕设选题/caws_geometry_time_backend/v13_experiment_completion75_20261119/p2/input_contract.json",
+              "text": "记录 5 个硬位姿、两处停车及分段停车时间范围。核心字段可用于梳理后端与前端、车辆执行模块之间的接口。"
+            },
+            {
+              "id": "integrated-code-map",
+              "type": "reference",
+              "title": "项目代码导航与操作入口",
+              "url": "D:/llx/毕设选题/项目代码导航与手动操作指南.md",
+              "text": "回查原始解、数值复核、作图和不同工况脚本入口。"
+            },
+            {
+              "id": "qa-20261210-why-75-90",
+              "type": "text",
+              "title": "实车可 360° 转向为何仍用 ±75° 与 ±90° 做仿真验证",
+              "text": "1. 保证同口径公平对比：C-AWS 公开默认配置为 ±75°，在相同机械角限位下对照，才能将性能改善严格归因于 GSV+W 模型而非放宽角度范围。\n2. 更严苛的压力测试：±75° 边界更紧，更容易暴露段内超限与大角度换向需求，通过 ±75° 检验说明算法具备充足工程裕度。\n3. 转向速率限制永远存在：实车虽然没有 360° 机械角挡块，但舵轮转向电机的最大转速 Ω 与角加速度依然有限，低速与启停阶段“转多快、留多久”的优化依然不可或缺。\n4. ±90° + 正反转分支在运动学上已等价于 360° 全向，因此 ±90° 仿真重求解直接验证了覆盖全向的可行性。"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "optimization",
+      "title": "四、数学推导、轨迹优化与运行结果",
+      "description": "按推导前提、公式、实现和独立复核组织现有证据。",
+      "sections": [
+        {
+          "id": "o-rigid",
+          "title": "从刚体运动到轮端速度",
+          "blocks": [
+            {
+              "id": "o-rigid-world",
+              "type": "formula",
+              "title": "1. 世界速度转到车体系",
+              "latex": "\\mathbf v_b=R(\\psi)^\\top\\begin{bmatrix}\\dot x\\\\\\dot y\\end{bmatrix}",
+              "text": "R 将车体系向量旋转到世界系。ψ 为车头航向，世界系位置为 (x,y)。"
+            },
+            {
+              "id": "o-rigid-wheel",
+              "type": "formula",
+              "title": "2. 叠加偏航对第 i 个轮的速度",
+              "latex": "\\mathbf q_i=\\mathbf v_b+\\dot\\psi J\\mathbf r_i,\\qquad J=\\begin{bmatrix}0&-1\\\\1&0\\end{bmatrix}",
+              "text": "r_i 是第 i 个舵轮相对车体参考点的位置。q_i 在车体系表达。使用刚体与理想滚动运动学。"
+            }
+          ],
+          "description": "逐步写明车身速度在哪个坐标系下表达，再算四个轮位的速度。"
+        },
+        {
+          "id": "o-geometry",
+          "title": "几何时间分离与轮向延拓",
+          "blocks": [
+            {
+              "id": "o-geometry-sep",
+              "type": "formula",
+              "title": "3. 用路径参数拆开几何和时间",
+              "latex": "\\begin{aligned}\\mathbf g_i(s)&=R(\\psi(s))^\\top\\mathbf p'(s)+\\psi'(s)J\\mathbf r_i,\\\\\\mathbf q_i(t)&=\\mathbf g_i(s(t))\\dot s(t).\\end{aligned}",
+              "text": "p(s)=(x(s),y(s))ᵀ。撇号为对路径参数 s 的导数。以单调推进描述单个行驶段，正倒滚动分支另行指定。"
+            },
+            {
+              "id": "o-geometry-unit",
+              "type": "formula",
+              "title": "4. 单位几何轮向",
+              "latex": "\\hat{\\mathbf b}_i(s)=\\frac{D_i\\mathbf g_i(s)}{\\|\\mathbf g_i(s)\\|},\\qquad D_i\\in\\{-1,+1\\}",
+              "text": "在几何向量非零且滚动分支固定的区间成立。零速边界取相邻行驶段的单侧极限。严格驻留期的实际舵轮运动由 W 描述。"
+            },
+            {
+              "id": "o-angle-slope",
+              "type": "formula",
+              "title": "5. 先求轮角对路径进度的变化率",
+              "latex": "\\begin{aligned}\\delta_i &= \\operatorname{atan2}(D_i g_{iy},D_i g_{ix}),\\\\ \\frac{d\\delta_i}{ds} &= \\frac{g_{ix}g'_{iy}-g_{iy}g'_{ix}}{g_{ix}^{2}+g_{iy}^{2}}.\\end{aligned}",
+              "text": "gᵢ 是上一步定义的轮端几何向量，项目图中也记作 Bᵢ。先取滚动分支对应的连续轮角，在几何向量非零的区间对 atan2 求导。固定的滚动符号同时出现在两个分量中，导数里的符号因子抵消。"
+            },
+            {
+              "id": "o-geometry-rate",
+              "type": "formula",
+              "title": "6. 乘推进速率，得到实际转向率",
+              "latex": "\\dot\\delta_i=\\frac{\\det(\\mathbf g_i,\\mathbf g_i')}{\\|\\mathbf g_i\\|^2}\\dot s,\\qquad |\\dot\\delta_i|\\le\\Omega_i",
+              "text": "取连续角度分支，几何向量非零且 D_i 在区间内不变。区间端点的角差除以时长只给必要平均率。段内复核使用实际时间导数。"
+            },
+            {
+              "id": "method-detail-g-scale",
+              "type": "formula",
+              "title": "G 的成对对照只改变方向约束的尺度",
+              "latex": "\\begin{aligned}\nh_{i,k}^{\\mathrm{vel}} &= \\|\\mathbf q_{i,k}\\|\\,\\|\\mathbf q_{i,k+1}\\|\\,h_{i,k}^{\\mathrm{dir}},\\\\\nh_{i,k}^{\\mathrm{dir}} &= \\hat{\\mathbf b}_{i,k}^{\\,T}\\hat{\\mathbf b}_{i,k+1}-\\cos(\\Omega_iH_k).\n\\end{aligned}",
+              "text": "这里 Hₖ 是相邻节点的实际时间差，Ωᵢ 是第 i 轮转向率上限。方向定义良好且两处滚动速度非零时，两种不等式的符号相同。轮速趋零时，速度乘积也趋零，速度式中方向差的信息被压小，单位方向式仍保留角度尺度。这个等式对应 P1 成对试验中的节点约束。"
+            },
+            {
+              "id": "method-detail-g-zero",
+              "type": "text",
+              "title": "停车两侧的轮向如何定义",
+              "text": "沿驶入段、驶出段分别取几何方向的单侧极限，按各自的滚动分支把方向映射到机械轮角。只要对应轮的几何向量非零，即使推进速率为零也可以确定边界轮向。若几何向量本身为零，归一化式在该点无定义。此时须验证是否存在可用的单侧方向极限，或另行给定机械轮角的边界条件。"
+            },
+            {
+              "id": "method-detail-g-time",
+              "type": "formula",
+              "title": "段内推进用单调的时间映射",
+              "latex": "\\begin{aligned}\n\\tau&=\\frac{t-t_k}{H_k},\\quad\n\\xi_k(t)=\\sum_{j=0}^{5} b_{k,j}B_j^5(\\tau),\\\\\n\\dot\\xi_k(t)&=\\frac5{H_k}\\sum_{j=0}^4(b_{k,j+1}-b_{k,j}) B_j^4(\\tau),\\\\\nb_{k,0}&=0,\\quad b_{k,5}=1,\\quad\nb_{k,1}=\\frac{H_kR_k}{5},\\quad b_{k,4}=1-\\frac{H_kR_{k+1}}5.\n\\end{aligned}",
+              "text": "τ 是真实时间归一化到 0–1 的坐标，ξₖ 是本段的几何进度。Bernstein 基函数非负，使递增控制点成为推进速率非负的充分条件。端点系数给出共享的真实推进速率 Rₖ、Rₖ₊₁。推进速率可以降到零，方向仍由几何导数确定。"
+            },
+            {
+              "id": "method-detail-g-source",
+              "type": "reference",
+              "title": "G 推导与原约束适配",
+              "url": "D:/llx/毕设选题/caws_geometry_time_backend/v1_g/推导与适配.md",
+              "text": "查看轮心速度分解、滚动分支与方向约束。"
+            },
+            {
+              "id": "qa-20261210-360-to-90-formula",
+              "type": "formula",
+              "title": "12. 360° 期望方向到 ±90° 机械角与正反转分支的等价映射",
+              "latex": "\\delta_i(\\theta_i)=\\begin{cases}\\theta_i,\\; D_i=+1, & |\\theta_i|\\le \\tfrac{\\pi}{2},\\\\\\theta_i-\\pi,\\; D_i=-1, & \\theta_i>\\tfrac{\\pi}{2},\\\\\\theta_i+\\pi,\\; D_i=-1, & \\theta_i<-\\tfrac{\\pi}{2},\\end{cases}\\qquad u_i\\begin{bmatrix}\\cos\\delta_i\\\\\\sin\\delta_i\\end{bmatrix}=D_i\\|\\mathbf q_i\\|\\begin{bmatrix}\\cos\\delta_i\\\\\\sin\\delta_i\\end{bmatrix}=\\mathbf q_i.",
+              "text": "若底盘支持驱动正转与反转（带符号轮速 u_i = D_i ||β_i|| ξ̇），则任意 (-180°, 180°] 期望轮速方向 θ_i 都可等价折叠进 [-90°, +90°] 机械角域，同时翻转驱动符号 D_i。这意味着 ±90° 转向限位配合滚动分支切换即可在运动学上覆盖完整 360° 全向运动。"
+            },
+            {
+              "id": "qa-20261210-nearest-branch-formula",
+              "type": "formula",
+              "title": "13. 实车 360° 无硬限位下结合实测轮角的就近分支选择准则",
+              "latex": "(\\delta_i^*,D_i^*)=\\arg\\min_{(\\tilde\\delta,\\tilde D)\\in\\mathcal{B}(\\theta_i)}\\left|\\tilde\\delta-\\delta_{i,\\mathrm{meas}}\\right|,\\qquad \\mathcal{B}(\\theta_i)=\\{(\\theta_i+2k\\pi,+1),\\;(\\theta_i+(2k+1)\\pi,-1)\\}_{k\\in\\mathbb Z}.",
+              "text": "当实车具有 360° 连续转角能力且希望用“轮角转 ≤90° + 驱动反转”来减少转轮耗时，后端应读取当前实测轮角 δ_{i,meas}，在等效分支集合 B(θ_i) 中选出转角差最小且满足连续性（及防多圈缠绕约束）的机械轮角 δ_i* 与带符号轮速 u_i*。"
+            }
+          ],
+          "description": "从刚体轮端模型出发，分离路径形状和时间推进，记录低速轮向与转向率的推导。"
+        },
+        {
+          "id": "method-detail-continuity",
+          "title": "S/V 的跨段连续与平滑代价",
+          "description": "从几何二阶导的跨段匹配，到真实时间下的加速度连续与段内复核。",
+          "blocks": [
+            {
+              "id": "method-detail-s-shared",
+              "type": "formula",
+              "title": "S 在相邻行驶段之间共享什么",
+              "latex": "\\begin{aligned}\nQ_k &= F_{k-1}(1)=F_k(0),\\\\\nG_k &= F_{k-1}'(1)=F_k'(0),\\qquad R_k=\\dot\\xi(t_k),\\\\\n\\Delta A_k &= F_{k-1}''(1)-F_k''(0).\n\\end{aligned}",
+              "text": "F=(x,y,ψ) 是各段几何曲线，撇号表示对该段几何进度求导。道路行驶的相邻段共享位姿、一阶几何导数与真实推进速率。几何二阶导仍可跳变，导致节点两侧的瞬时转向率不一定一致。"
+            },
+            {
+              "id": "method-detail-s-sufficient",
+              "type": "formula",
+              "title": "早期 GS 约束二阶导差沿切向",
+              "latex": "\\begin{aligned}\nT_rR_k(\\Delta A_k-\\eta_kG_k)&=0,\\qquad T_r=0.3\\,\\mathrm{s},\\\\\n\\Delta\\mathbf g_i'\n&=R(\\psi_k)^T\\Delta A_{xy,k}+\\Delta A_{\\psi,k}J\\mathbf r_i\n=\\eta_k\\mathbf g_i,\\\\\n\\Delta\\dot\\delta_i\n&=R_k \\frac{\\det(\\mathbf g_i,\\eta_k\\mathbf g_i)}{\\|\\mathbf g_i\\|^2}=0.\n\\end{aligned}",
+              "text": "ηₖ 是该节点的切向系数，R(ψₖ) 是车身旋转矩阵，Rₖ 是推进速率。在 Rₖ>0、轮端几何向量非零且滚动分支固定的行驶接缝，一阶导和位姿已共享，求轮向导数时与它们有关的项相消，只有二阶导差留下。剩余差与轮端几何向量平行，只改变其长度方向的分量，四轮瞬时转向率因此衔接。这是充分条件。"
+            },
+            {
+              "id": "method-detail-v-physical",
+              "type": "formula",
+              "title": "V 把衔接条件写到真实时间",
+              "latex": "\\begin{aligned}\n\\ddot q&=F''\\dot\\xi^2+F'\\ddot\\xi,\\\\\n\\dddot q&=F'''\\dot\\xi^3+3F''\\dot\\xi\\ddot\\xi+F'\\dddot\\xi,\\\\\n0=\\Delta\\ddot q_k&=R_k^2\\Delta A_k+G_k\\Delta\\ddot\\xi_k.\n\\end{aligned}",
+              "text": "q 是真实时间下的车身位姿。在 Rₖ>0 的行驶节点，第三式使 ΔAₖ=−(Δξ̈ₖ/Rₖ²)Gₖ，满足早期 S 的切向差条件。最终 GSV 用车身真实加速度连续条件覆盖这个衔接要求，并保留 S 的轮角加速度代价。严格停车的入口、出口分别规定零推进速率和零推进加速度，机械轮角由单侧方向与独立停车曲线接续。"
+            },
+            {
+              "id": "method-detail-sv-cost",
+              "type": "formula",
+              "title": "S/V 代价沿实际行驶时间积分",
+              "latex": "\\begin{aligned}\n\\ddot\\delta_i&=\\delta_{i,\\xi\\xi}\\dot\\xi^2+\\delta_{i,\\xi}\\ddot\\xi,\\\\\nJ_S&=\\frac{T_r}{\\Omega^2}\\sum_i\\int_{\\mathcal D}\\ddot\\delta_i^2\\,dt,\\\\\nJ_a&=\\frac{1}{T_r}\\int_{\\mathcal D}\\!\\left\\|A_*^{-1}\\ddot q\\right\\|_2^2dt,\\\\\nJ_j&=T_r\\int_{\\mathcal D}\\!\\left\\|A_*^{-1}\\dddot q\\right\\|_2^2dt.\n\\end{aligned}",
+              "text": "𝒟 表示行驶时间，Tᵣ=0.3 s，Ω=π/2 rad/s。A* 是对角缩放矩阵，平动加速度的参考尺度均为 2.5 m/s²，偏航角加速度的参考尺度为 π/4 rad/s²。S 用轮角加速度平方平滑转向率的变化，V 用车身加速度与 jerk 的平方降低速度波动。积分从归一化时间换回真实时间时乘以 Hₖ。"
+            },
+            {
+              "id": "method-detail-v-sampling",
+              "type": "text",
+              "title": "平滑代价、硬约束与复核",
+              "text": "连续性统一段两端的真实加速度，积分代价降低段内加减速的幅度和变化，求解时再在段内检查点直接约束轮角、瞬时转向率、轮速、轮端接触点加速度和车身加速度。车身 jerk 和轮角加速度通过代价平滑。对保存轨迹另作独立密集复核。行驶限值的结论基于这些有限检查点和独立样本。"
+            },
+            {
+              "id": "method-detail-s-source",
+              "type": "reference",
+              "title": "早期 GS 模型说明",
+              "url": "D:/llx/毕设选题/caws_geometry_time_backend/v2_g_smooth/平滑版本模型说明.md",
+              "text": "查看几何二阶导差条件以及轮角加速度的求导。"
+            },
+            {
+              "id": "method-detail-v-source",
+              "type": "reference",
+              "title": "GSV 真实时间模型与研究表述",
+              "url": "D:/llx/毕设选题/caws_geometry_time_backend/v3_gsv_drive/模型与研究表述.md",
+              "text": "查看真实加速度跨段连续、加速度与 jerk 积分代价以及段内检查点。"
+            }
+          ]
+        },
+        {
+          "id": "o-park",
+          "title": "严格停车的轮角曲线 W",
+          "blocks": [
+            {
+              "id": "o-park-boundary",
+              "type": "formula",
+              "title": "7. 从四个边界条件求三次过渡",
+              "latex": "\\begin{aligned}u(\\tau)&=a+b\\tau+c\\tau^2+d\\tau^3,\\\\u(0)&=0,\\quad u(1)=1,\\quad u'(0)=u'(1)=0,\\\\(a,b,c,d)&=(0,0,3,-2).\\end{aligned}",
+              "text": "u 是已经完成的轮角变化比例。起止比例分别为 0 和 1，端点转向率为零。前两个初始条件得到 a=b=0，终点条件给 c+d=1、2c+3d=0。"
+            },
+            {
+              "id": "o-park-cubic",
+              "type": "formula",
+              "title": "8. 把过渡比例代回四轮轮角",
+              "latex": "\\tau=\\frac{t-t_0}{T},\\qquad \\delta_i(\\tau)=\\delta_i^-+(\\delta_i^+-\\delta_i^-)(3\\tau^2-2\\tau^3)",
+              "text": "T>0，τ∈[0,1]。δ⁻和δ⁺使用选定的连续机械角分支。驻留时车身位姿固定且滚动轮速为零。三次曲线两端转向率为零。"
+            },
+            {
+              "id": "o-park-time-derivative",
+              "type": "formula",
+              "title": "9. 用真实时间求导，定位峰值",
+              "latex": "\\dot\\delta_i(t)=\\frac{6(\\delta_i^+-\\delta_i^-)}{T}\\tau(1-\\tau),\\qquad \\tau(1-\\tau)=\\tfrac14-(\\tau-\\tfrac12)^2.",
+              "text": "轮角对归一化时间求导，再乘 dτ/dt=1/T。抛物线在 τ=1/2 取最大值，因此下一步可直接写出峰值和时长关系。"
+            },
+            {
+              "id": "o-park-peak",
+              "type": "formula",
+              "title": "10. 用峰值确定停车时长下界",
+              "latex": "\\max_{\\tau\\in[0,1]}|\\dot\\delta_i|=\\frac{1.5|\\delta_i^+-\\delta_i^-|}{T},\\qquad T\\ge\\max_i\\frac{1.5|\\delta_i^+-\\delta_i^-|}{\\Omega_i}",
+              "text": "峰值在 τ=1/2。该公式用于 P2 的三次曲线族。P1 严格停车和 P3 使用七次 Bernstein 模型，各自记录端点条件与峰值核验。"
+            },
+            {
+              "id": "o-park-bezier",
+              "type": "formula",
+              "title": "11. P1 与 P3 的七次 Bernstein 曲线",
+              "latex": "\\delta_i(\\tau)=\\sum_{k=0}^{7} b_{i,k}\\binom{7}{k}\\tau^k(1-\\tau)^{7-k},\\quad b_{i,0}=\\delta_i^-,\\quad b_{i,7}=\\delta_i^+",
+              "text": "驻留时长为 T，τ 为归一化时间。实际转向率是六次 Bernstein 曲线，其系数为 7(b_{i,k+1}−b_{i,k})/T。记录实验端点条件，以及通过导数系数充分界或独立峰值复核获得的限速证据。"
+            },
+            {
+              "id": "o-park-joint",
+              "type": "text",
+              "title": "停车时间如何进入优化",
+              "text": "冻结行驶后补 W 时，驶入和驶出轮向已定，主要增加驻留时间。联合优化时可以同步改变停车两侧的行驶轮向，减少留在停车期间的转角。"
+            },
+            {
+              "id": "method-detail-w-required",
+              "type": "formula",
+              "title": "停车轮角差对时间的必要下界",
+              "latex": "|\\Delta\\delta_i|=\\left|\\int_0^T\\dot\\delta_i(t)\\,dt\\right|\n\\le\\int_0^T|\\dot\\delta_i(t)|\\,dt\\le\\Omega_iT.",
+              "text": "Δδᵢ 是第 i 轮的驶出机械角减驶入机械角。这个条件对任何满足限速的停车曲线成立。P3 的平均率桥接直接限制这个角差与时间之比。若再要求两端转向率为零，曲线的峰值仍可能超限。"
+            },
+            {
+              "id": "method-detail-w-cubic-constraint",
+              "type": "formula",
+              "title": "P2 三次 W 在求解中的约束",
+              "latex": "\\begin{aligned}\n-\\frac{0.999\\,\\Omega_iT}{1.5}&\\leq \\Delta\\delta_i \\leq \\frac{0.999\\,\\Omega_iT}{1.5},\\\\\n\\ddot\\delta_i(0)&=\\frac{6\\Delta\\delta_i}{T^2},\\qquad\n\\ddot\\delta_i(T)=-\\frac{6\\Delta\\delta_i}{T^2}.\n\\end{aligned}",
+              "text": "固定的三次曲线在段中点取得精确转向率峰值。P2 把峰值限制换成有符号角差的线性不等式，并使用 0.999 的数值裕度。三次式保证停车段两端转向率为零，端点轮角加速度通常非零。"
+            },
+            {
+              "id": "method-detail-w-seventh-endpoints",
+              "type": "formula",
+              "title": "P1 严格停车与 P3 七次 W 的端点约束",
+              "latex": "\\begin{aligned}\nC_{i,0}=C_{i,1}=C_{i,2}&=\\delta_i^{-},\\\\\nC_{i,5}=C_{i,6}=C_{i,7}&=\\delta_i^{+},\\\\\n\\dot\\delta_i(0)&=\\frac7T(C_{i,1}-C_{i,0}),\\\\\n\\ddot\\delta_i(0)&=\\frac{42}{T^2}(C_{i,2}-2C_{i,1}+C_{i,0}).\n\\end{aligned}",
+              "text": "C 为七次 Bernstein 控制点。末端导数同理由最后两个或三个控制点的差分得到。首尾各三个控制点相同，使停车段两端的一阶和二阶时间导数都为零，中间两个控制点参与曲线构造。"
+            },
+            {
+              "id": "method-detail-w-seventh-hull",
+              "type": "formula",
+              "title": "七次 W 的停车全段限值证书",
+              "latex": "\\begin{aligned}\n\\delta_i(t)&=\\sum_{j=0}^7 C_{i,j} B_j^7(t/T),\\\\\n\\dot\\delta_i(t)&=\\sum_{j=0}^6\n\\frac{7(C_{i,j+1}-C_{i,j})}{T} B_j^6(t/T),\\\\\n|C_{i,j}|&\\leq\\delta_{\\max},\\qquad\n7|C_{i,j+1}-C_{i,j}|\\leq\\gamma\\Omega_iT.\n\\end{aligned}",
+              "text": "Bernstein 基函数非负且和为 1，控制点与差分的上界因此足以保证整个停车段的轮角和瞬时转向率限值。图上报告的实际峰值还可用端点和轮角二阶导数的区间内零点直接复核。"
+            },
+            {
+              "id": "method-detail-w-seventh-fixed-time",
+              "type": "formula",
+              "title": "固定两侧轮向时的七次 W 时间",
+              "latex": "\\begin{aligned}\n\\Delta\\delta_i &= (C_{i,3}-C_{i,2})+(C_{i,4}-C_{i,3})+(C_{i,5}-C_{i,4}),\\\\\nT_{\\mathrm{min,hull}} &= \\max\\!\\left(T_{\\mathrm{floor}},\\max_i\n\\frac{7|\\Delta\\delta_i|}{3\\gamma\\Omega_i}\\right).\n\\end{aligned}",
+              "text": "在两侧轮角均合限且满足任务时间上界的前提下，取三个中间差分均为 Δδᵢ/3，就达到这套控制点充分约束下的最短停车时间。冻结行驶时角差固定，只能用时间容纳它。联合优化时驶入和驶出方向可同步调整，角差也随解改变。0.03 s 是自由驻留任务的建模下界。"
+            },
+            {
+              "id": "method-detail-w-p2-source",
+              "type": "reference",
+              "title": "P2 自由停车时长实现",
+              "url": "D:/llx/毕设选题/caws_geometry_time_backend/v12_p2_free_parking75/gsvw_free.py",
+              "text": "查看三次停车曲线的精确峰值约束与 0.999 数值裕度。"
+            },
+            {
+              "id": "method-detail-w-protocol-source",
+              "type": "reference",
+              "title": "七次 W 与最终实验方法口径",
+              "url": "D:/llx/毕设选题/caws_geometry_time_backend/v11_final_protocol_p3_mechanism/最终方法与实验口径_v1.0.md",
+              "text": "查看七次曲线和控制点充分界。此稿中的 P2 固定驻留是历史配置，P2 的自由驻留以更新的实现为准。"
+            }
+          ],
+          "description": "分别记录 P2 三次模型与 P1、P3 七次模型的边界条件、峰值计算和停车时长。"
+        },
+        {
+          "id": "o-solver",
+          "title": "求解约束与独立复核",
+          "blocks": [
+            {
+              "id": "o-solver-smooth",
+              "type": "formula",
+              "title": "9. 真实时间下的平滑代价",
+              "latex": "J_{\\mathrm{smooth}}=w_S\\sum_i\\int\\ddot\\delta_i(t)^2\\,dt+w_a\\int\\|\\mathbf a(t)\\|^2\\,dt+w_j\\int\\|\\mathbf j(t)\\|^2\\,dt",
+              "text": "这是代价项的结构示意，实际实现还需记录缩放、权重和积分离散化。S 用轮角加速度平方积分，V 用车身物理时间的加速度、jerk 平滑，并施加段间连续性及段内物理限制。"
+            },
+            {
+              "id": "o-solver-setup",
+              "type": "text",
+              "title": "论文需要补齐的可复现信息",
+              "text": "记录 G/S/V/W 各组开关、目标项权重、硬途经与停车位姿、段内约束位置、滚动分支、求解器配置和初值来源。行驶轨迹用独立密集采样复核。停车 W 另记录解析峰值或充分界。"
+            }
+          ],
+          "description": "记录 G、S、V、W 对应的变量、代价、约束位置，以及独立复核的做法。"
+        },
+        {
+          "id": "o-results",
+          "title": "P1、P2、P3 离线运行结果",
+          "blocks": [
+            {
+              "id": "o-results-p1",
+              "type": "text",
+              "title": "P1：低速轮向与零速驻留",
+              "text": "近停车软参考组的必要平均率峰值由 B 的 29.067 降到 GSV 的 1.568 rad/s。严格停车组固定驻留 4.8 s，W 的停车瞬时率峰值约 0.823 rad/s。"
+            },
+            {
+              "id": "o-results-p2",
+              "type": "text",
+              "title": "P2：瞬时率与两次停车",
+              "text": "驶近 (10,5) 时，B 后左轮瞬时率峰值约 2.078 rad/s。保持 GSV 其余设置，仅开关行驶段内瞬时率硬约束，复核峰值从 1.778 降至 1.570 rad/s。冻结行驶后补 W 时两次驻留约 0.104 s、1.091 s。联合 W 后轮角差均约 1.798°，驻留均触及 0.030 s 模型下界。"
+            },
+            {
+              "id": "o-results-p3",
+              "type": "text",
+              "title": "P3：短停换向与轮角限位",
+              "text": "B 前左轮在仍有约 0.523 m/s 滚动速度时达到 78.581°，超出现有仿真的 75° 限值。停车机制对照中，冻结行驶后补 W 需停约 0.474 s。联合 W 将最大停车轮角差由 18.273° 减到 1.156°，驻留约 0.030 s。"
+            },
+            {
+              "id": "ref-replay-page",
+              "type": "reference",
+              "title": "四轮独立转向离线回放网页",
+              "url": "D:/llx/毕设选题/output/四轮独立转向仿真/index.html",
+              "text": "对应 P1、P2、P3 的轨迹、四轮状态和超限见证。实车版参数和后续结果另存。"
+            },
+            {
+              "id": "p1-detail-index",
+              "type": "text",
+              "title": "P1 的两组证据怎么读",
+              "text": "P1-A 用人工低速软参考检验 G 的方向归一化以及 S、V 对行驶参考的作用。P1-B 固定同一停车位姿和 4.8 s 驻留，比较行驶保持一致的 GSV 与 GSV+W，并核查停车转向曲线。下面两个小节按工况展开，保留控制变量、计量口径和原始证据路径。"
+            },
+            {
+              "id": "p23-detail-summary-protocol",
+              "type": "text",
+              "title": "P2 与 P3 的比较口径",
+              "text": "同一场景、同一输入协议下比较。B 与 GSV 看整体后端差异；P2 的 GSV 段内限速开关只解释一个硬约束；P2/P3 同族 W 的冻结与联合只解释优化范围。各场景的执行时间要连同停车轮角、转向率和任务可行性一起报告。"
+            },
+            {
+              "id": "p23-detail-summary-source",
+              "type": "reference",
+              "title": "统一实验报告与机器可读主表",
+              "url": "D:/llx/毕设选题/11月工作过程/75度_实验补全与统一结果_20261119/02_实际结果与递进解释.md",
+              "text": "原报告含 P2 固定/自由协议、P3 短停控制，以及 P1 递进证据。原目录 data/unified_metrics.json 可统一查询。"
+            },
+            {
+              "id": "p23-detail-summary-table",
+              "type": "reference",
+              "title": "统一结果数据表",
+              "url": "D:/llx/毕设选题/11月工作过程/75度_实验补全与统一结果_20261119/data/unified_metrics.json",
+              "text": "报告数字对应的结构化来源。行驶段与停车段的峰值指标见各组具体验收档案。"
+            },
+            {
+              "id": "integrated-comparison-classes",
+              "type": "text",
+              "title": "每种对照各自回答什么",
+              "text": "B 对 GSV 或 GSV+W 是整体方法对比，包含连续轨迹表达、段内约束和目标等差异。G 的成对缩放控制与 P2 段内率约束开关各回答单个机制。冻结行驶后补 W 对行驶与 W 联合优化，需要两组都具有同族、满足限速的停车曲线，再比较转轮量、停车时间和全程时间。\n写表时分开记录相邻节点必要平均率、连续轨迹瞬时率、W 的实际峰和各自时间。行驶密集复核给出数值证据，停车曲线可另作解析或充分界核验。"
+            },
+            {
+              "id": "integrated-table-pack",
+              "type": "reference",
+              "title": "已有论文表格、CSV 与 LaTeX 指引",
+              "url": "D:/llx/毕设选题/11月工作过程/75度_论文表格数据整理_20261123/数据包说明.txt",
+              "text": "资料包已整理 22 组结果、13 个关键位姿和 20 张表。写作时可根据同目录表号定位 Excel/CSV、PDF 与 LaTeX 源文件。"
+            },
+            {
+              "id": "integrated-report-figures",
+              "type": "reference",
+              "title": "三条路线的验证图与讲稿编排",
+              "url": "D:/llx/毕设选题/汇报材料/20261123_波纹改善与精简汇报/逐页汇报稿.html",
+              "text": "从图稿回查 P1/P2/P3 的地图、四轮姿态、曲线和 W 过程说明。"
+            },
+            {
+              "id": "qa-20261210-2d-comparison",
+              "type": "text",
+              "title": "优化前后 2D 路径微调与四轮转向角的执行差异",
+              "text": "结合 output/四轮独立转向仿真 动态回放结果：优化前（B）僵硬贴合参考，导致 P1 低速窗口被压至 0.58s 出现 29.067 rad/s 尖峰、P2 弯道出现 2.078 rad/s 段内超限、P3 末段轮角冲至 79.77°。优化后（GSV+W）在软参考/允许误差内微调了进出工位或拐点附近的 2D 局部切线与曲率，将 P2 段内瞬时转向率压至 1.570 rad/s（降幅 24.45%）、P1 增强 V 速度上冲压至 0.000323 m/s（降幅 98.19%），并在停车前提前协同调整轮向，使 P3 与 P2-b 联合时间分别缩短 4.16% 与 3.99%。"
+            },
+            {
+              "id": "qa-20261210-spin-crab-result",
+              "type": "text",
+              "title": "补充验证：原地旋转 90° + 锁头斜行四阶段联合轨迹（v15_p2_spin_crab）",
+              "text": "在 caws_geometry_time_backend/v15_p2_spin_crab 中构建了 4 阶段衔接验证：调轮准备转身（1.2s，静调至 ±66.42°）→ 原地旋转 90°（4.0s，v=0, ω=0.736 rad/s）→ 停车调成斜行轮向（2.0s）→ 锁头斜行贴靠（18.5s）。全轨迹经每段 20001 点独立刚体运动学重建，总时长 35.763 s，最大轮角 67.576°，峰值转向率 1.569 rad/s ≤ π/2，横向残差 ~1e-16，验证了多模式停转衔接的完整可执行性。"
+            }
+          ],
+          "description": "把机制对照、实证数值和实验边界一起记录，便于回到原图表核对。"
+        },
+        {
+          "id": "o-p1-soft-evidence",
+          "title": "P1-A 低速软参考与 G、S、V 的阶段证据",
+          "description": "用同一低速软参考区分轮向表示、轮端衔接和真实时间运动约束的作用。",
+          "blocks": [
+            {
+              "id": "p1-detail-soft-task",
+              "type": "text",
+              "title": "任务设置与证据范围",
+              "text": "人工参考指定约 0.001 m/s 的低速转轮意图，参考窗口为 4.8 s。人工参考自身的节点必要平均转向率峰值为 0.856553 rad/s，低于统一的 π/2 rad/s。参考速度与窗口是软目标，后端可重新分配时间和调整运动。该工况用于暴露低速轮向问题及比较设计阶段。"
+            },
+            {
+              "id": "p1-detail-soft-required-rate",
+              "type": "formula",
+              "title": "由相邻轮角计算必要平均转向率",
+              "text": "采用同一滚动分支连续表达轮角，分子取相邻节点的实际机械轮角差绝对值。该量是该轮在该段的瞬时转向率绝对值峰值的下界。表述 P1-A 的 29.067 和 1.568 时，应保留“节点必要平均率”这一口径。",
+              "latex": "\\bar\\omega^{\\mathrm{req}}_{i,k}=\\frac{\\left|\\delta_{i,k+1}-\\delta_{i,k}\\right|}{\\Delta t_k}\\le \\max_{t\\in[t_k,t_{k+1}]}\\left|\\dot\\delta_i(t)\\right|"
+            },
+            {
+              "id": "p1-detail-soft-baseline",
+              "type": "text",
+              "title": "B 暴露低速轮向突变",
+              "text": "B 在对应参考窗口只分配约 0.580 s，节点必要平均转向率峰值达 29.067 rad/s。独立复核按保存的节点状态、段内控制及段时长重建运动，并从轮端速度方向解析求得瞬时转向率。在同轮滚动速度 10⁻⁴–10⁻³ m/s 的样本中，可复核到 75.202 rad/s 的瞬时峰。两项指标分别回答节点变化是否可达和段内实际变化多快。"
+            },
+            {
+              "id": "p1-detail-soft-paired",
+              "type": "text",
+              "title": "G 成对控制仅改变方向约束的缩放",
+              "text": "G-scaled 和 G-unit 使用相同任务、初值、几何—时间模型及求解设置，只切换方向约束的缩放表达。节点必要平均率峰值由 28.574230 降至 1.570801 rad/s。后者与 π/2 的差约 4.3×10⁻⁶ rad/s，在本对照 10⁻⁴ rad/s 的判定容差内。G 单独改善方向表达，段内运动质量仍需要 S 和 V 处理。"
+            },
+            {
+              "id": "p1-detail-soft-residual",
+              "type": "formula",
+              "title": "低速时缩放如何压小方向残差",
+              "text": "记 q 为带滚动分支符号的非零轮端向量，b 为其归一化方向。图解宜用同一规范下的归一残差来比较两个解。即便单位方向仍有明显偏差，两端轮速幅值的乘积也会压小速度缩放形式的残差。",
+              "latex": "\\mathbf b_k=\\frac{\\mathbf q_k}{\\lVert\\mathbf q_k\\rVert},\\quad r_{\\mathrm{unit}}=\\cos(\\Omega\\Delta t_k)-\\mathbf b_k^\\top\\mathbf b_{k+1},\\quad r_{\\mathrm{scaled}}=\\lVert\\mathbf q_k\\rVert\\,\\lVert\\mathbf q_{k+1}\\rVert\\,r_{\\mathrm{unit}}"
+            },
+            {
+              "id": "p1-detail-soft-s",
+              "type": "text",
+              "title": "S 改善行驶区间之间的转向衔接",
+              "text": "在轮向有定义的行驶边界匹配相邻区间的四轮转向率，并把各轮的轮角加速度平方沿实际时间积分作为平滑代价。由 G-unit 到 GS，段界最大转向率跳变由约 2.135 rad/s 降至约 4.84×10⁻⁹ rad/s。GS 的段内瞬时率峰仍约为 1.584 rad/s，略高于 π/2。"
+            },
+            {
+              "id": "p1-detail-soft-v",
+              "type": "text",
+              "title": "V 抑制节点之间的速度波纹",
+              "text": "最终 GSV 在真实时间中衔接车身加速度，以加速度和 jerk 的积分代价平滑运动，并在行驶段检查点施加物理限值。GS 到 GSV 的车速上冲超过 0.01 m/s 的区间数由 31 降至 0，最大上冲由约 0.124673 降至 0.000052 m/s，轮端接触点加速度峰由 9.888 降至 0.526 m/s²。独立复核的瞬时转向率峰由 1.584181 降至 1.569681 rad/s。这组结果支持 V 增量的整体作用，各项设置的单独贡献需要单项控制。"
+            },
+            {
+              "id": "p1-detail-soft-whole",
+              "type": "text",
+              "title": "B 与 GSV 的整体效果",
+              "text": "同一人工近停软参考下，B 与完整 GSV 的节点必要平均率峰值分别为 29.067 和 1.568 rad/s。GSV 输出对应参考区间约 0.996 s，节点车速约 0.044–0.056 m/s。整路线和局部放大可用于说明比较位置。若看到近平面转折形状差异，应作为图中观测记录，实验指标支持的主要结论是低速轮向和转向限值改善。"
+            },
+            {
+              "id": "p1-detail-soft-exp-source",
+              "type": "reference",
+              "title": "P1-A 控制变量与阶段结果",
+              "text": "三条路线实验汇总中的 P1-A 正文，含 B 重建口径及各组指标。",
+              "url": "D:/llx/毕设选题/11月工作过程/75度_实验补全与统一结果_20261119/02_实际结果与递进解释.md"
+            },
+            {
+              "id": "p1-detail-soft-pair-source",
+              "type": "reference",
+              "title": "G 成对对照的原始记录",
+              "text": "核查同初值、同任务及两种形式下的必要平均率与约束残差。",
+              "url": "D:/llx/毕设选题/caws_geometry_time_backend/v1_g/results/paired_adaptive/comparison.md"
+            },
+            {
+              "id": "p1-detail-soft-sv-source",
+              "type": "reference",
+              "title": "P1-A 的 GS 与 GSV 指标记录",
+              "text": "可核查段内速度上冲、轮端接触点加速度和阶段限值指标。",
+              "url": "D:/llx/毕设选题/11月工作过程/75度_实验补全与统一结果_20261119/data/P1a_GS_GSV_metrics.json"
+            },
+            {
+              "id": "p1-detail-soft-v-figure",
+              "type": "reference",
+              "title": "P1-A 的 GS → GSV 波纹图",
+              "text": "用于展示车速曲线和逐区间上冲量的变化。",
+              "url": "D:/llx/毕设选题/汇报材料/20261120_完整实验与递进图解/assets/p1_V.png"
+            }
+          ]
+        },
+        {
+          "id": "o-p1-strict-evidence",
+          "title": "P1-B 4.8 秒严格停车与 W 的独立效果",
+          "description": "固定停靠位姿和驻留时长，核查车身与驱动停住时，四个机械轮角能否连续转到驶出轮向。",
+          "blocks": [
+            {
+              "id": "p1-detail-strict-task",
+              "type": "text",
+              "title": "共同的严格停车任务",
+              "text": "各组采用相同的停车位姿、驶入与驶出轮向和 4.8 s 的固定驻留。驻留期间车身保持位姿，车身运动与驱动滚动速度均为零。W 描述此时依旧可以变化的四个机械转向角。该工况与 P1-A 的 4.8 s 软参考窗口对应两套实验。"
+            },
+            {
+              "id": "p1-detail-strict-b",
+              "type": "text",
+              "title": "B 的严格停车适配和比较边界",
+              "text": "严格停车的 B 是适配基线，行驶时沿用原公开后端表达，在预设零速时使用已知滚动分支及代数处理以避开原方向表达的零速奇异。原版对应零向量时几何轮向失去定义。B 与 GSV 无 W 仍可给出停车边界状态，W 补充整个驻留期间可查看、可限速的机械轮角轨迹。"
+            },
+            {
+              "id": "p1-detail-strict-equal",
+              "type": "text",
+              "title": "只加入 W，行驶基本重合",
+              "text": "最终 GSV 与 GSV+W 全程均约为 16.125428 s。使用同一运动任务和最终设置时，两组行驶车身速度和滚动轮速在约 10⁻¹⁴ m/s 的数值差内一致。行驶速度图可用于识别行驶端行为，停车轮角与转向率图用来说明 W 的独立贡献。"
+            },
+            {
+              "id": "p1-detail-strict-curve",
+              "type": "text",
+              "title": "W 如何连接停车前后的轮向",
+              "text": "四个轮子各用一条七次 Bernstein 角度曲线，端点分别接入驶入侧和驶出侧的单侧轮向。本工况停车内四轮最大端点角差约 124.820°，4.8 s 对应的必要平均率约 0.454 rad/s。实际曲线的最大绝对转向率约 0.823312 rad/s，低于 π/2。三项指标分别描述待转角度、仅按端点计算的平均需求以及真实曲线峰值。"
+            },
+            {
+              "id": "p1-detail-strict-certificate",
+              "type": "formula",
+              "title": "七次停车曲线的整段转向率界",
+              "text": "停车时长 T 为 4.8 s，τ=t/T。每个轮角的七次 Bernstein 系数差决定六次转向率曲线。六次基函数非负且和为 1，因此导数控制点的最大绝对值给出整段充分界。本例最大控制点界约为 1.096629 rad/s，解析峰值约为 0.823312 rad/s。",
+              "latex": "\\tau=\\frac{t}{T},\\qquad \\dot\\delta_i(t)=\\frac{7}{T}\\sum_{j=0}^{6}(c_{i,j+1}-c_{i,j})B_j^6(\\tau),\\qquad \\max_t|\\dot\\delta_i(t)|\\le\\frac{7}{T}\\max_j|c_{i,j+1}-c_{i,j}|"
+            },
+            {
+              "id": "p1-detail-strict-jerk",
+              "type": "text",
+              "title": "最终 GSV 的波纹复核与时间代价",
+              "text": "同一严格停车任务中，车身 jerk 权重由 0.01 调至 1.0 后，行驶车速最大段内上冲由 0.017870 降至 0.000323 m/s，上冲超过 0.01 m/s 的区间由 21 个变为 0 个，全程由 14.658697 s 增至 16.125428 s。该项是严格停车工况内的权重对照，体现参考平顺度和全程时间之间的取舍。"
+            },
+            {
+              "id": "p1-detail-strict-implication",
+              "type": "text",
+              "title": "当前可写入论文的结论",
+              "text": "P1-A 证明软低速参考下的轮向表达和行驶段运动约束有直接改善。P1-B 证明严格零速时可用独立、连续且合限的机械轮角轨迹衔接行驶。行驶用保存解独立密集复核，停车转向另有解析峰值和整段充分界。该组结论适用于离线运动学参考，实机可达性与跟踪效果留待实车试验。"
+            },
+            {
+              "id": "p1-detail-strict-model-source",
+              "type": "reference",
+              "title": "严格停车原始实验报告",
+              "text": "核查共同停车任务、B 的零速适配方式与早期配置。最终 GSV 数值采用后续波纹复核。",
+              "url": "D:/llx/毕设选题/caws_geometry_time_backend/v9_p1_strict_stop75/results/实验报告.md"
+            },
+            {
+              "id": "p1-detail-strict-metric-source",
+              "type": "reference",
+              "title": "最终严格停车波纹指标",
+              "text": "核查 jerk 权重、车速上冲、接触点加速度与全程时间。",
+              "url": "D:/llx/毕设选题/11月工作过程/P1严格停车_速度波纹改善_20261123/对比指标.json"
+            },
+            {
+              "id": "p1-detail-strict-audit-source",
+              "type": "reference",
+              "title": "GSV 与 GSV+W 一致性核对",
+              "text": "核查两组总时间、行驶速度和滚动轮速差以及驻留转角。",
+              "url": "D:/llx/毕设选题/11月工作过程/P1严格停车_速度波纹改善_20261123/06_轮角变化与GSV_GSVW一致性核对.json"
+            },
+            {
+              "id": "p1-detail-strict-certificate-source",
+              "type": "reference",
+              "title": "最终 GSV+W 的独立密集复核",
+              "text": "核查行驶段密集检查及停车 Bernstein 曲线的解析和充分界证书。",
+              "url": "D:/llx/毕设选题/11月工作过程/P1严格停车_速度波纹改善_20261123/原始解与独立检查/jerk_100_with_W/independent_audit_8001.json"
+            },
+            {
+              "id": "p1-detail-strict-drive-figure",
+              "type": "reference",
+              "title": "最终 GSV / GSV+W 行驶速度图",
+              "text": "表现加入 W 后的车身车速和滚动轮速重合。",
+              "url": "D:/llx/毕设选题/汇报材料/20261123_波纹改善与精简汇报/assets/p1_final_gsv_drive.png"
+            },
+            {
+              "id": "p1-detail-strict-park-figure",
+              "type": "reference",
+              "title": "严格停车的四轮轮角及转向率图",
+              "text": "表现车身停住后的真实参考轮角变化、驻留用时和转向率限线。",
+              "url": "D:/llx/毕设选题/汇报材料/20261123_波纹改善与精简汇报/assets/p1_strict_parking.png"
+            },
+            {
+              "id": "p1-detail-strict-ripple-figure",
+              "type": "reference",
+              "title": "严格停车任务中的行驶速度波纹",
+              "text": "用于解释 jerk 权重对照和更平滑结果对应的全程增时。",
+              "url": "D:/llx/毕设选题/汇报材料/20261123_波纹改善与精简汇报/assets/p1_strict_ripple.png"
+            }
+          ]
+        },
+        {
+          "id": "o-p2-experiment-detail",
+          "title": "P2 完整路线与段内转向率",
+          "description": "同时记录途经位姿、两次不同的停车连接和局部瞬时转向率，分开固定停车与自由停车的协议。",
+          "blocks": [
+            {
+              "id": "p23-detail-p2-task",
+              "type": "text",
+              "title": "路线、硬位姿与两类停车",
+              "text": "（0,0,0°）起步，至（5,0,0°）停车，保持前进；以 90° 车头朝向经过（10,5），到（8,8,90°）再次停稳，之后倒行到（6,6,90°）。在共同路线前端参考上优化，指定位置和朝向为硬任务，普通参考为软。\nP2-a 固定两次停 0.60 s、2.40 s，用于固定任务口径。P2-b 两次驻留由优化器分别决定，允许 0.03–5 s，0.60 s 与 2.40 s 在该组只用于初始化。两组 W 都采用三次轮角过渡。"
+            },
+            {
+              "id": "p23-detail-p2-fixed",
+              "type": "text",
+              "title": "固定停车对照 P2-a",
+              "text": "B 的节点间必要平均率峰 1.570797 rad/s，按数值容差通过；行驶实际率峰 2.077731 rad/s。对应 t≈13.907 s，后左轮（RL）滚动速度约 0.624329 m/s，是普通非零速行驶中的瞬时超限。GSV 的行驶实际率峰为 1.569793 rad/s。\nB 全程 24.929327 s，GSV 和 GSV+W 全程均约 25.425387 s。既有 0.6/2.4 s 驻留足够，GSV 的同族曲线补全两次停车峰为 0.270695、0.713587 rad/s，均有余量。联合 W 结果基本重合，是停车约束未激活的对照。"
+            },
+            {
+              "id": "p23-detail-p2-ablation",
+              "type": "text",
+              "title": "自由停车协议中的单项硬约束开关",
+              "text": "同一 GSV 参数化、公共初值、目标、节点必要平均率检查和其余约束，分别关闭和开启段内瞬时转向率硬不等式。行驶实际率峰 1.778488 → 1.569793 rad/s。\n关闭时的局部见证是阶段 1、区间 47，区间长约 0.312896 s。RL 两端瞬时率 1.129988、1.474107 rad/s，必要平均率约 1.570796 rad/s。区间内 τ≈0.6655 的实际率峰达 1.778488 rad/s，轮速约 0.643797 m/s。中心差分步长 10⁻⁵ 的差约 9.12×10⁻¹¹ rad/s。这组数值直接说明，端点和平均率都合限时，段内仍可超限。"
+            },
+            {
+              "id": "p23-detail-p2-free-stop",
+              "type": "text",
+              "title": "自由停车下的四种连接方式",
+              "text": "GSV 无 W：两次停车均 0.03 s，最大轮角差依次 6.203868°、65.416832°，对应必要平均率 3.609265、38.057983 rad/s。\n仅平均率桥接：两次最大轮角差均约 2.697300°，必要平均率约 1.569226 rad/s。同一时长事后补画三次曲线，诊断峰约 2.353839 rad/s，按同族限速补足各需约 0.045 s。\n冻结行驶后补 W：保留 21 组行驶数组，驻留为 0.103501、1.091372 s，两次 W 曲线峰均约 1.569226 rad/s。\n联合 W：两次边界轮角差均约 1.798200°，驻留各约 0.03 s，W 峰均约 1.569226 rad/s。"
+            },
+            {
+              "id": "p23-detail-p2-free-time",
+              "type": "text",
+              "title": "同一自由停车协议的时间比较",
+              "text": "B 全程 21.989327 s，GSV 无 W 22.485387 s，只做平均率桥接 22.673971 s，冻结补 W 23.620260 s，联合 W 22.678597 s。前面三组保留停车边界，后面两组给出经过同族约束检查的停车曲线。\n公平的停车机制比较是冻结补 W 与联合 W，全程节约 0.941663 s（3.99%）。联合组行驶时长约增加 0.193210 s，两次停车合计约节约 1.134873 s。按 P2-a 固定时长比较时另列数据，不与自由停车时长混算。"
+            },
+            {
+              "id": "p23-detail-p2-transfer",
+              "type": "text",
+              "title": "把约束证据转成可写的结论",
+              "text": "B 与 GSV 是后端整体方案对比。段内瞬时率硬约束的单项收益由 GSV 的开启/关闭组独立支持。停车时间收益由同曲线族的冻结/联合对照支持。行驶用保存解做独立密集复核，停车三次 W 的峰值有解析证据。P2 联合组的行驶实际率峰约 1.569877 rad/s，停车峰约 1.569226 rad/s，两者分开报告。\n30 ms 是数学任务下界。短停三次模型端头角加速度约 209.230 rad/s²，尚属观察量；转向执行器的角加速度、延迟和实车闭环跟踪需另外验证。"
+            },
+            {
+              "id": "p23-detail-p2-source-contract",
+              "type": "reference",
+              "title": "P2 自由停车的实际输入合同",
+              "url": "D:/llx/毕设选题/caws_geometry_time_backend/v13_experiment_completion75_20261119/p2/input_contract.json",
+              "text": "可复核五个位姿、哪两个点硬性停车、前进与倒行分支和停车时长边界。"
+            },
+            {
+              "id": "p23-detail-p2-source-witness",
+              "type": "reference",
+              "title": "原始数值｜段内瞬时率单项消融",
+              "url": "D:/llx/毕设选题/11月工作过程/75度_实验补全与统一结果_20261119/data/P2_rate_ablation_interval_witness.json",
+              "text": "两个方案的区间长度、端点率、必要平均率和段内见证。"
+            },
+            {
+              "id": "p23-detail-p2-source-fixed",
+              "type": "reference",
+              "title": "原始数值｜自由停车基线与冻结后补 W",
+              "url": "D:/llx/毕设选题/caws_geometry_time_backend/v12_p2_free_parking75/results_metrics.json",
+              "text": "查阅自由停车工况已有流程和正式结果。"
+            },
+            {
+              "id": "p23-detail-p2-figure-witness",
+              "type": "reference",
+              "title": "图｜区间 47 内的轮角和实际转向率",
+              "url": "D:/llx/毕设选题/11月工作过程/75度_实验补全与统一结果_20261119/figures/12b_P2_interval_witness.png",
+              "text": "图中另标峰值出现时的同轮滚动速度。用于解释两端和必要平均率通过时，区间内部峰值如何越界。"
+            },
+            {
+              "id": "p23-detail-p2-figure-time",
+              "type": "reference",
+              "title": "图｜全程的冻结补 W 与联合对照",
+              "url": "D:/llx/毕设选题/11月工作过程/75度_实验补全与统一结果_20261119/figures/20_P2_frozen_vs_joint.png",
+              "text": "保留两次停时和全程执行时长。"
+            }
+          ]
+        },
+        {
+          "id": "o-p3-experiment-detail",
+          "title": "P3 倒行末段与短停换向",
+          "description": "记录倒行中的非零速轮角越界，以及如何通过停车连接约束和联合优化安排短停。",
+          "blocks": [
+            {
+              "id": "p23-detail-p3-task",
+              "type": "text",
+              "title": "任务和统一限值",
+              "text": "从（0,0,0°）前进到（4,0,0°）停稳，然后倒行到（1,−3,0°）。各组共享硬停车位姿和共同前端参考，中间参考为软参考。W 组在车身和滚动速度为零时连接两侧舵轮方向。\n本组仿真采用轮角 ±75°、转向率 π/2 rad/s。B 的停车时长搜索域为 0.03–0.9 s，GSV 系列为 0.03–5 s。30 ms 是当前任务的优化下界。"
+            },
+            {
+              "id": "p23-detail-p3-angle-witness",
+              "type": "text",
+              "title": "B 在末段的非零滚动轮角见证",
+              "text": "末段约 t=9.268928 s 时，前左轮（FL）轮角为 78.581352°，同轮轮速为 0.522735 m/s。这个样本直接说明轮子在运动中越过配置的 75° 限位；全段轮角峰为 79.766800°，两者是不同指标。\nB 的行驶实际转向率峰约 0.999365 rad/s，本例行驶转向率通过。GSV 与 GSV+W 的轮角峰约 75.000650°，以预先声明的相对容差 10⁻⁵ 通过。±75° 是这组仿真的约束参数，硬件可用转角域按实机配置单列。"
+            },
+            {
+              "id": "p23-detail-p3-stop-control",
+              "type": "text",
+              "title": "三层停车连接与四种方案",
+              "text": "GSV 无 W：最大边界轮角差 18.273122°，停车 0.03 s，必要平均率 10.630875 rad/s。\nGSV 加跨停车平均率：边界差降到 2.697300°，必要平均率 1.569226 rad/s。固定该边界、沿用 0.03 s 补画同族七次曲线，诊断峰为 2.860568 rad/s，同一 Bernstein 充分界族补全约需 0.070000 s。\n冻结 GSV 行驶后补 W：固定 14 组行驶数组，保持原 18.273122° 边界差，停车增至 0.474222 s，曲线实际峰 1.225957 rad/s。\n行驶与 W 联合：两侧轮向可调，最大差降为 1.155986°，停车 0.030000 s，曲线实际峰 1.225958 rad/s。"
+            },
+            {
+              "id": "p23-detail-p3-hull-duration",
+              "type": "formula",
+              "title": "P3 固定轮向差时的七次充分界",
+              "latex": "\\begin{aligned}\\max_i|\\Delta\\delta_i|&\\le\\Omega T\\quad\\text{（必要条件）},\\\\T_{\\mathrm{hull}}&=\\max\\left(T_{\\min},\\frac{7\\max_i|\\Delta\\delta_i|}{3\\,\\cdot\\,0.999\\Omega}\\right).\\end{aligned}",
+              "text": "七次 Bernstein 的前后三个控制点分别固定在两端轮角，中间仅有三个相邻差共同承担轮角变化。逐差施加 7|C_{j+1}−C_j|≤0.999ΩT 时，三个差等分可达到此充分界曲线族的最短 T。对冻结的 18.273122°，纯速率的必要下界约 0.203035 s，本曲线族与充分界下的时间约 0.474222 s。"
+            },
+            {
+              "id": "p23-detail-p3-time",
+              "type": "text",
+              "title": "执行时间怎样比较",
+              "text": "同族 W、同限值、同任务的机制对照中，冻结后补 W 全程 10.450550 s，联合 W 全程 10.015664 s，减少约 0.434885 s（4.16%）。联合解行驶时长增加约 0.009336 s，主要收益来自停车差减小。\nB 全程 9.718928 s、GSV 无 W 全程 10.006328 s。B 在轮角检查中越界，无 W 组只给停车两侧边界。写作时分别呈现数值和完整任务可行性，不把其全程用时当成两种完整 W 方案的节时对照。"
+            },
+            {
+              "id": "p23-detail-p3-limits",
+              "type": "text",
+              "title": "论文表述与实车迁移",
+              "text": "该实验支持在指定车身任务和固定仿真限值下，联合优化可通过提前调整两侧轮向减少停车转角和时长。早期 B 的一次角度越界用于说明轮向限值参数生效的方式。实车章节仍需核对硬件转向范围、滚动分支接口、执行器动态和闭环跟踪。P3 联合 W 的角加速度峰约 126.697 rad/s²，是归档的观察量。"
+            },
+            {
+              "id": "p23-detail-p3-source-contract",
+              "type": "reference",
+              "title": "任务合同与实验设置",
+              "url": "D:/llx/毕设选题/caws_geometry_time_backend/v13_experiment_completion75_20261119/p3/input_contract.json",
+              "text": "含硬停车位姿、模式分支、共同参考、多项式和时长边界。"
+            },
+            {
+              "id": "p23-detail-p3-source-base",
+              "type": "reference",
+              "title": "原始 B 的末段密集复核",
+              "url": "D:/llx/毕设选题/caws_stop_default_replay/results/dense_states_python.csv",
+              "text": "逐时查看同一前左轮的轮角与轮速。引用时分开局部见证和全段峰值。"
+            },
+            {
+              "id": "p23-detail-p3-source-frozen",
+              "type": "reference",
+              "title": "P3 冻结与联合独立核验",
+              "url": "D:/llx/毕设选题/11月工作过程/75度_实验补全与统一结果_20261119/data/P3_frozen_mechanism_source.json",
+              "text": "保存时长、实际多项式极值、充分界和两侧轮向。"
+            },
+            {
+              "id": "p23-detail-p3-figure",
+              "type": "reference",
+              "title": "图｜平均率桥接与完整 W",
+              "url": "D:/llx/毕设选题/11月工作过程/75度_实验补全与统一结果_20261119/figures/17_P3_parking_bridge_controls.png",
+              "text": "标注仅由边界补画的诊断曲线与真实 W 规划曲线。"
+            },
+            {
+              "id": "p23-detail-p3-figure-time",
+              "type": "reference",
+              "title": "图｜冻结后补 W 与联合优化",
+              "url": "D:/llx/毕设选题/11月工作过程/75度_实验补全与统一结果_20261119/figures/21_P3_frozen_vs_joint_original.png",
+              "text": "同族同限值的时间和边界转角对照。"
+            }
+          ]
+        },
+        {
+          "id": "o-sensitivity-notes",
+          "title": "补充实验：±90° 工况",
+          "description": "记录已重新求解的 ±90° 补充工况及其适用边界，与 ±75° 主结果分开引用。",
+          "blocks": [
+            {
+              "id": "integrated-angle90-case",
+              "type": "text",
+              "title": "90° 扩大角度范围后的结果",
+              "text": "P1 近停软参考的 90° B 节点必要平均率约 1.5761 rad/s，GSV 约 1.5682 rad/s。旧 75° B 的 29.067 rad/s 未在此组重现。90° B 还显式补上固定滚动分支半平面，且问题为非凸优化，这组结果用于补充边界，不作为纯粹角度上限开关。\nP3 的 90° B 行驶轮角峰约 101.502°，GSV+W 约 90.00056°，按既定相对容差通过。联合组仍把最大停车轮角差降到约 1.156°。这组是受限仿真，转向率设定仍为 π/2 rad/s。"
+            },
+            {
+              "id": "integrated-angle90-report",
+              "type": "reference",
+              "title": "90° 重新求解实验报告",
+              "url": "D:/llx/毕设选题/11月工作过程/90度对比实验_20261114/实验报告.md",
+              "text": "报告列出了任务输入、模型改动、P1/P3 结果、求解记录及采样检查。"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "real",
+      "title": "五、实机运行与验证",
+      "description": "规划从执行器辨识到承载任务的实机验证。实测结果待补。",
+      "sections": [
+        {
+          "id": "r-platform",
+          "title": "样车硬件、软件与接口",
+          "blocks": [
+            {
+              "id": "r-platform-fields",
+              "type": "text",
+              "title": "待填样车信息",
+              "text": "记录 FW-mid 型号与固件、轴距轮距、总质量与载荷、MID360 安装、计算平台、CAN/ROS 接口及可执行的速度组合。确认是否支持车身静止时的四轮调角。"
+            },
+            {
+              "id": "ref-fw-mid-product",
+              "type": "reference",
+              "title": "煜禾森 FW-mid 官方配置",
+              "url": "https://www.yuhesen.com/cn/Product/FW-mid",
+              "text": "记录候选平台的轴距、轮距、轮径、通信接口。实测前核对本机版本及转向执行能力。"
+            },
+            {
+              "id": "integrated-platform-calibration",
+              "type": "text",
+              "title": "实车迁移先确认的参数与接口",
+              "text": "现有 ±75° 实验使用的车辆尺寸、轮位及限值属于仿真工况。迁移到 FW-mid 时，核对样车版本、轴距/轮距/轮径、机械可用角域、固件可用角域、舵轮最大稳定转向率，以及静止条件下能否下发四轮目标。若样车确认全周角度可用，可在实车仿真中放开 ±75° 硬约束，同时保持连续轮向与转向率核验。\n车体能横移斜移是一项运动能力，四轮分别可控的接口覆盖范围需结合本机固件确认。"
+            },
+            {
+              "id": "integrated-fw-rotation",
+              "type": "reference",
+              "title": "FW-mid V2.3.1 的全周转向说明",
+              "url": "https://www.xspirebot.com/data/upload/main/20250910/68c11c02092e6.pdf#page=9",
+              "text": "手册第 4 节写每个舵轮可原地转动 360°。当前公开产品页未给单轮最大转向速率，这一项保留为实机待辨识。"
+            },
+            {
+              "id": "qa-20261210-unified-cmd-rule",
+              "type": "text",
+              "title": "实车 360° 舵轮分支选定与“同一组指令执行”规范",
+              "text": "实车上若采用“轮角转不超过 90° + 驱动反转”策略：必须由前端提供全局路线和初始运动方向，后端结合当前实测轮角 δ_{i,meas} 选定连续的机械轮角 δ_i* 与带符号轮速 u_i*，再让底盘严格按规划下发的同一组 (δ_i*, u_i*) 执行。\n严禁底层驱动器固件自行做“劣弧就近 180° 翻转”而不通知上层改变驱动速度符号，否则会导致轮速方向反向或线束多圈缠绕失控。"
+            }
+          ]
+        },
+        {
+          "id": "r-calibration",
+          "title": "舵轮辨识与参数回填",
+          "blocks": [
+            {
+              "id": "r-calibration-log",
+              "type": "text",
+              "title": "先关注角度、速率与完成时间",
+              "text": "记录指令时刻、四轮机械角、响应延迟、峰值转向率、到位容差和稳定时间。公开手册列有前后轮角度反馈，典型报文周期为 10 ms。实际帧率和接口支持待核对。"
+            },
+            {
+              "id": "ref-fw-feedback",
+              "type": "reference",
+              "title": "FW-mid 手册的 CAN 舵轮角度反馈",
+              "url": "https://www.xspirebot.com/data/upload/main/20250910/68c11c02092e6.pdf#page=27",
+              "text": "公开 V2.3.1 手册列出分别反馈四个舵轮角度的帧。测试前确认本机固件的反馈、命令支持和采样周期。"
+            },
+            {
+              "id": "qa-20261210-real-align-checklist",
+              "type": "text",
+              "title": "上车实测轨迹与预设轨迹对齐的五项标定检查",
+              "text": "1. 舵轮机械零偏、转向正负定义及驱控通信延迟标定；\n2. 空载与带载条件下不同转角幅度的实际到位时间与角加速度测试，修正规划中的 T_W 下界；\n3. 停车及重规划时刻必须以实测轮角 δ_{i,meas} 初始化边界，不累积历史误差；\n4. 对连续 360° 转向模组实施多圈计数与防缠绕回零逻辑；\n5. 将激光定位记录的实车 2D 位姿轨迹、实测四轮角度与轮速曲线，与预设仿真轨迹同坐标系叠图对比，分别统计跟踪偏差与 T_plan vs T_meas。"
+            }
+          ]
+        },
+        {
+          "id": "r-route",
+          "title": "P2 取送料路线复现",
+          "blocks": [
+            {
+              "id": "r-route-poses",
+              "type": "text",
+              "title": "沿用同一任务定义",
+              "text": "(0,0,0°) 待命 → (5,0,0°) 停稳取料 → (10,5,90°) 通过通道入口 → (8,8,90°) 停稳卸料 → (6,6,90°) 斜向倒车待命。仿真和实车共享任务点、航向与前进／倒行顺序。"
+            },
+            {
+              "id": "integrated-route-real",
+              "type": "text",
+              "title": "已设计的 P2 取料、送工位、倒车退出任务",
+              "text": "(0,0,0°) 空车待命并直行起步 → (5,0,0°) 取料位停稳，确认装载完成后继续前进 → (10,5,90°) 通道入口，按规定车身朝向连续通过 → (8,8,90°) 卸料位停稳，确认卸载完成后准备倒车 → (6,6,90°) 回退待命位，倒车到位停车。\n仿真与实车用同一任务位姿、朝向、停车要求和滚动分支。装卸耗时与转轮准备时间分开计。运行曲线需按实机车辆几何及辨识限值重算。"
+            }
+          ]
+        },
+        {
+          "id": "r-metrics",
+          "title": "联调、对照和评价指标",
+          "blocks": [
+            {
+              "id": "r-metrics-check",
+              "type": "text",
+              "title": "对齐仿真与实际的记录",
+              "text": "先回填实际车辆几何及轮端参数重算仿真。对比途经位姿误差、四轮转向率、停车到位误差、装卸完成到四轮就绪的时间。分别记录服务等待和转轮准备。"
+            },
+            {
+              "id": "integrated-measurements",
+              "type": "text",
+              "title": "P2 实机和同任务仿真的对齐表",
+              "text": "建议实际留档时，按 A 取料、B 途经、C 卸料、D 回退分别保存目标位姿、实际到达位姿和事件时刻。车轮端记录四轮命令与实际角度、滚动速度、驶入/驶出轮向差、实际峰率、到位时间。\n把服务完成、发出调轮指令、四轮进入并稳定在容差内、起步的时间依次标出。这样转轮准备时间就能与 W 模型的结果直接解释，通信、控制延迟和装卸时间各有独立来源。\n计划先空车验证路径和事件逻辑，再加周转箱进行完整任务。比较前先确认固件可执行路径/停转接口。"
+            }
+          ]
+        },
+        {
+          "id": "r-evidence",
+          "title": "结果留档与待验证边界",
+          "blocks": [
+            {
+              "id": "r-evidence-status",
+              "type": "text",
+              "title": "当前状态：实机验证待开展",
+              "text": "每次记录日期、测试轮次、配置、路况与载荷、轨迹文件、角度时间序列和视频。30 ms 是现有离线模型下界。根据实车数据重新确定可用轮角、轮速及停车时长。"
+            },
+            {
+              "id": "qa-20261210-next-system-plan",
+              "type": "text",
+              "title": "接下来完整系统待做推进路线（A→D 四阶段）",
+              "text": "阶段 A（近期重点）：构建含转轮扫掠边界的多圆安全走廊，将凸走廊约束嵌入 GSV+W 后端并释放中间切换位姿，完成有障碍联合避障测试与耗时评估；\n阶段 B：将离线 Hybrid-A* 升级为接入二维占据地图的多模式前端（阿克曼/蟹行/原地旋转），并完善遇新障碍停稳重规划调度；\n阶段 C：打通 MID-360 驱动、FAST-LIO2 里程计、地面分割与 ROG-Map 局部占据地图，统一地图查询与碰撞包络；\n阶段 D：实现“停稳—转轮—确认—起步”跟踪状态机与实车参数辨识，在 Isaac Sim 及 FW-mid 实车上完成端到端避障与 P2 取送料轨迹对齐验证。"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "appliedContentUpdates": [
+    "2026-12-07-offline-evidence",
+    "2026-12-10-advisor-qa-and-360",
+    "2026-12-10-ch2-ch3-formulas"
+  ]
+}

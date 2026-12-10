@@ -1,0 +1,2039 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>四轮独立转向 AGV 激光感知与避障轨迹规划 — 毕业设计成果总结与系统规划</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --primary: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --primary-border: #bfdbfe;
+      --done: #059669;
+      --done-soft: #ecfdf5;
+      --done-border: #a7f3d0;
+      --partial: #d97706;
+      --partial-soft: #fffbeb;
+      --partial-border: #fde68a;
+      --todo: #475569;
+      --todo-soft: #f1f5f9;
+      --todo-border: #cbd5e1;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --danger-border: #fecaca;
+      --accent: #7c3aed;
+      --accent-soft: #f5f3ff;
+      --accent-border: #ddd6fe;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 6px 20px rgba(15, 23, 42, 0.06);
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      font-size: 15px;
+    }
+    code, .mono {
+      font-family: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Sticky Topbar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: 1260px;
+      margin: 0 auto;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 750;
+      font-size: 15px;
+      color: var(--text);
+    }
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--primary), var(--done));
+      flex-shrink: 0;
+    }
+    .nav-links {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    .nav-links a {
+      text-decoration: none;
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: 999px;
+      transition: all 0.18s ease;
+    }
+    .nav-links a:hover {
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    /* Container & Headings */
+    .container {
+      max-width: 1260px;
+      margin: 0 auto;
+      padding: 26px 24px 64px;
+    }
+    section { margin-top: 38px; }
+    .section-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+    .section-kicker {
+      font-size: 12px;
+      font-weight: 750;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--primary);
+      margin-bottom: 4px;
+    }
+    h1, h2, h3, h4 { margin: 0; line-height: 1.3; }
+    h2 { font-size: 24px; font-weight: 750; color: var(--text); }
+    .section-desc {
+      color: var(--text-secondary);
+      font-size: 14px;
+      max-width: 820px;
+      margin-top: 4px;
+    }
+
+    /* Hero */
+    .hero {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 62%, #1d4ed8 100%);
+      color: #f8fafc;
+      border-radius: 20px;
+      padding: 32px 34px;
+      box-shadow: var(--shadow-md);
+      position: relative;
+      overflow: hidden;
+    }
+    .hero::after {
+      content: "";
+      position: absolute;
+      right: -80px;
+      top: -80px;
+      width: 320px;
+      height: 320px;
+      background: radial-gradient(circle, rgba(56, 189, 248, 0.24) 0%, rgba(56, 189, 248, 0) 70%);
+      pointer-events: none;
+    }
+    .hero-badges {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .hero-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #e0f2fe;
+    }
+    .hero h1 {
+      font-size: clamp(24px, 3.2vw, 34px);
+      font-weight: 800;
+      margin-bottom: 12px;
+    }
+    .hero-subtitle {
+      font-size: 15px;
+      color: #cbd5e1;
+      max-width: 940px;
+      margin: 0 0 22px;
+    }
+    .hero-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 22px;
+    }
+    .hero-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      text-decoration: none;
+      padding: 9px 16px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      font-weight: 700;
+      transition: all 0.18s ease;
+    }
+    .hero-btn-primary {
+      background: #10b981;
+      color: #052e16;
+    }
+    .hero-btn-primary:hover { background: #34d399; }
+    .hero-btn-ghost {
+      background: rgba(255,255,255,0.12);
+      color: #ffffff;
+      border: 1px solid rgba(255,255,255,0.28);
+    }
+    .hero-btn-ghost:hover { background: rgba(255,255,255,0.2); }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .kpi-card {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .kpi-label { font-size: 12px; color: #93c5fd; font-weight: 600; margin-bottom: 4px; }
+    .kpi-val { font-size: 21px; font-weight: 800; color: #ffffff; font-variant-numeric: tabular-nums; }
+    .kpi-note { font-size: 12px; color: #cbd5e1; margin-top: 4px; }
+
+    /* Cards & Grids */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: var(--shadow-sm);
+    }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .grid-asymmetric { display: grid; grid-template-columns: 1.05fr 1.25fr; gap: 20px; align-items: stretch; }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .badge-done { background: var(--done-soft); color: var(--done); border: 1px solid var(--done-border); }
+    .badge-partial { background: var(--partial-soft); color: var(--partial); border: 1px solid var(--partial-border); }
+    .badge-todo { background: var(--todo-soft); color: var(--todo); border: 1px solid var(--todo-border); }
+    .badge-danger { background: var(--danger-soft); color: var(--danger); border: 1px solid var(--danger-border); }
+    .badge-primary { background: var(--primary-soft); color: var(--primary); border: 1px solid var(--primary-border); }
+    .badge-accent { background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent-border); }
+
+    /* Canvas Demo Box */
+    .sim-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .sim-controls {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .btn-group { display: flex; gap: 6px; flex-wrap: wrap; }
+    .seg-btn {
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text-secondary);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .seg-btn:hover { border-color: var(--primary); color: var(--primary); }
+    .seg-btn.active { background: var(--primary); border-color: var(--primary); color: #ffffff; }
+    canvas#agvCanvas, canvas#branchCanvas {
+      width: 100%;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      display: block;
+    }
+    canvas#agvCanvas { height: 290px; }
+    canvas#branchCanvas { height: 245px; }
+    .sim-caption {
+      font-size: 13px;
+      color: var(--text-secondary);
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+
+    /* Callouts */
+    .callout {
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 13.5px;
+      border-left: 4px solid;
+    }
+    .callout-primary { background: var(--primary-soft); border-color: var(--primary); color: #1e3a8a; }
+    .callout-done { background: var(--done-soft); border-color: var(--done); color: #065f46; }
+    .callout-warn { background: var(--partial-soft); border-color: var(--partial); color: #92400e; }
+    .callout-danger { background: var(--danger-soft); border-color: var(--danger); color: #991b1b; }
+    .callout-accent { background: var(--accent-soft); border-color: var(--accent); color: #4c1d95; }
+
+    /* Pipeline Stepper */
+    .pipeline-strip {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .pipe-node {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 12px;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.18s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .pipe-node:hover { transform: translateY(-2px); border-color: var(--primary-border); box-shadow: var(--shadow-sm); }
+    .pipe-node.active { border-color: var(--primary); background: var(--primary-soft); box-shadow: 0 4px 14px rgba(29, 78, 216, 0.12); }
+    .pipe-node.focus-core { border-color: var(--done); }
+    .pipe-node.focus-core.active { background: var(--done-soft); border-color: var(--done); box-shadow: 0 4px 14px rgba(5, 150, 105, 0.14); }
+    .pipe-step { font-size: 11px; font-weight: 700; color: var(--text-muted); }
+    .pipe-title { font-size: 14px; font-weight: 700; color: var(--text); }
+
+    .pipe-detail-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: var(--shadow-sm);
+    }
+    .detail-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+    .detail-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .detail-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+    .detail-box h4 {
+      font-size: 13.5px;
+      font-weight: 750;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .detail-box ul { margin: 0; padding-left: 18px; font-size: 13.5px; color: var(--text-secondary); }
+    .detail-box li + li { margin-top: 5px; }
+
+    /* Tabs */
+    .tabs-bar {
+      display: flex;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-secondary);
+      padding: 8px 16px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { border-color: var(--primary); color: var(--primary); }
+    .tab-btn.active { background: var(--text); color: #ffffff; border-color: var(--text); }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    /* Formula Box */
+    .formula-box {
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: 10px;
+      padding: 14px 16px;
+      font-family: "JetBrains Mono", Consolas, monospace;
+      font-size: 13px;
+      line-height: 1.7;
+      overflow-x: auto;
+      margin: 10px 0;
+    }
+    .formula-comment { color: #94a3b8; }
+    .formula-hi { color: #38bdf8; font-weight: 600; }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; text-align: left; }
+    th, td { padding: 11px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { background: var(--surface-alt); font-weight: 700; color: var(--text); white-space: nowrap; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #f8fafc; }
+    .num { font-family: "JetBrains Mono", Consolas, monospace; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .val-good { color: var(--done); font-weight: 700; }
+    .val-bad { color: var(--danger); font-weight: 700; }
+
+    .chart-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .filter-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+    /* Timeline & Roadmap */
+    .time-chain {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    .time-block {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      position: relative;
+    }
+    .time-block h4 { font-size: 15px; margin-bottom: 6px; }
+    .time-formula {
+      font-family: "JetBrains Mono", Consolas, monospace;
+      font-size: 12.5px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 8px;
+      margin: 8px 0;
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    .roadmap-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+    .road-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--primary);
+      border-radius: 12px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .road-card.priority { border-top-color: var(--partial); }
+    .road-phase { font-size: 12px; font-weight: 700; color: var(--primary); }
+    .road-card.priority .road-phase { color: var(--partial); }
+    .road-card ul { margin: 4px 0 0; padding-left: 18px; font-size: 13px; color: var(--text-secondary); }
+
+    /* Reference Links */
+    .ref-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .ref-item {
+      display: block;
+      text-decoration: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      color: var(--text);
+      transition: all 0.15s ease;
+    }
+    .ref-item:hover { border-color: var(--primary); background: var(--primary-soft); }
+    .ref-title { font-size: 13.5px; font-weight: 700; margin-bottom: 3px; }
+    .ref-path { font-size: 11.5px; color: var(--text-muted); word-break: break-all; }
+
+    footer {
+      margin-top: 48px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+      font-size: 12.5px;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    @media (max-width: 1024px) {
+      .kpi-grid, .roadmap-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .pipeline-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .detail-cols, .grid-3, .ref-grid, .time-chain { grid-template-columns: 1fr; }
+      .grid-asymmetric, .grid-2 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 640px) {
+      .hero { padding: 22px 18px; }
+      .kpi-grid, .pipeline-strip, .roadmap-grid { grid-template-columns: 1fr; }
+      .container { padding: 16px 14px 48px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Navigation -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span>4WIS AGV 激光感知与避障轨迹规划 · 毕业设计全览</span>
+      </div>
+      <nav class="nav-links">
+        <a href="#why">意义与核心问题</a>
+        <a href="#system">整体系统（已做/待做）</a>
+        <a href="#local-opt">局部优化（来源与成果）</a>
+        <a href="#advisor-qa">老师核心问题梳理</a>
+        <a href="#real-360">75°/90°与实车360°衔接</a>
+        <a href="#experiments">定量实验数据</a>
+        <a href="#roadmap">后续完整系统规划</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- Hero Summary -->
+    <section class="hero" style="margin-top: 0;">
+      <div class="hero-badges">
+        <span class="hero-pill">课题方向：四轮独立转向（4WIS）AGV 激光感知与避障轨迹规划</span>
+        <span class="hero-pill">当前重点：第 ⑤ 部分 · 低速 / 停车 / 再起步局部轨迹优化</span>
+        <span class="hero-pill">基线与迁移：C-AWS 轮端问题诊断 + DPtraj 几何时间迁移 + GSV+W</span>
+      </div>
+      <h1>四轮独立转向 AGV 的激光感知与避障轨迹规划</h1>
+      <p class="hero-subtitle">
+        整体目标构建“环境感知建图 → 多模式路径规划 → 安全走廊 → 局部轨迹优化 → 控制执行”的闭环系统。现阶段集中突破第 ⑤ 部分（低速、停车与再起步局部优化），完成 DPtraj 几何—时间模型迁移与 <code class="mono">GSV+W</code> 协同优化，并梳理清楚了<strong>规划/优化/实测时间关系、方法学术来源、模型失效与物理限制、±75°/±90° 仿真到实车 360° 无硬限位转换</strong>以及<strong>后续实车与安全走廊建设规划</strong>。
+      </p>
+
+      <div class="hero-actions">
+        <a class="hero-btn hero-btn-primary" href="file:///d:/llx/%E6%AF%95%E8%AE%BE%E9%80%89%E9%A2%98/output/%E8%AE%BA%E6%96%87%E5%B7%A5%E4%BD%9C%E5%8F%B0/index.html">
+          ✎ 打开五章论文记录与可编辑 LaTeX 工作台
+        </a>
+        <a class="hero-btn hero-btn-ghost" href="file:///d:/llx/%E6%AF%95%E8%AE%BE%E9%80%89%E9%A2%98/output/%E5%9B%9B%E8%BD%AE%E7%8B%AC%E7%AB%8B%E8%BD%AC%E5%90%91%E4%BB%BF%E7%9C%9F/index.html">
+          ▶ 打开 P1/P2/P3 仿真动态图网页
+        </a>
+        <a class="hero-btn hero-btn-ghost" href="#advisor-qa">
+          查看老师核心追问梳理
+        </a>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">系统全链路进度</div>
+          <div class="kpi-val">6 大模块</div>
+          <div class="kpi-note">第⑤局部优化已突破；第③前端部分完成；走廊/感知/控制待接通</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">局部优化核心方案</div>
+          <div class="kpi-val">DPtraj + GSV+W</div>
+          <div class="kpi-note">几何与时间解耦 + C² 平滑 + 独立停车转轮与时间协同</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">运动段与波纹改善</div>
+          <div class="kpi-val">-24.45% ~ -98.2%</div>
+          <div class="kpi-note">P2 段内转向率峰降 24.45% 达标；P1 速度上冲降 98.19%</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">停车协同与 90° 验证</div>
+          <div class="kpi-val">提速 3.99%~4.16%</div>
+          <div class="kpi-note">P3/P2-b 联合 W 大幅减转角差；±90° 实解已复现验证</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 1: Why Low Speed & Parking -->
+    <section id="why">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">Part 1 · 研究意义与核心问题（对应汇报第 1–2 页）</div>
+          <h2>为什么重点关注低速、停车和再起步？</h2>
+          <p class="section-desc">
+            规划不仅要让车体沿着路线走，还必须让每个车轮按照自身转向能力执行——尤其是停车前后<strong>朝哪转、转多快、留多久</strong>，必须在规划阶段交代清楚。
+          </p>
+        </div>
+      </div>
+
+      <div class="grid-asymmetric">
+        <div class="card" style="display:flex; flex-direction:column; gap:14px;">
+          <div>
+            <span class="badge badge-primary">机动性优势 vs 启停可靠性</span>
+            <h3 style="margin-top:8px; font-size:18px;">解耦“车头朝向”与“移动方向”带来的新挑战</h3>
+          </div>
+          <p style="margin:0; color:var(--text-secondary); font-size:14px;">
+            <strong>1. 四轮独立转向的核心优势：</strong><br/>
+            车头朝向和实际移动方向可以分开安排。接近工位时，保持货物和车头朝向不变、让车体斜向曲线移动贴靠，可在狭窄空间里减少车身旋转扫掠面积。
+          </p>
+          <p style="margin:0; color:var(--text-secondary); font-size:14px;">
+            <strong>2. 为什么低速、停车、再起步阶段最关键？</strong><br/>
+            接近工位、停车位或装卸点时，车辆必经<strong>减速 → 停车 → 再起步</strong>。此时车身速度很小甚至为零，但为了对接下一段斜移、旋转或倒行，车轮仍需大幅调整机械方向（实测最大可达 65°~125°）。
+          </p>
+          <div class="callout callout-danger">
+            <strong>如果不考虑执行约束：</strong>转轮预留时间不够或速率超限，就会发生<strong>轮角跟不上、轮胎原地拖拽滑磨、车体起步冲击</strong>，导致理想车体轨迹在实车上跑偏。
+          </div>
+          <div class="callout callout-done">
+            <strong>研究意义：</strong>在发挥四轮四转全向机动性的同时，将车体规划下沉为<strong>轮端执行器可实现</strong>的时空协同轨迹，确保启停阶段安全、平滑、时间紧凑。
+          </div>
+        </div>
+
+        <div class="sim-box">
+          <div class="sim-controls">
+            <strong style="font-size:14px;">4WIS 工况动态示意（车头朝向、移动轨迹与四轮角）</strong>
+            <div class="btn-group" id="simModeBtns">
+              <button class="seg-btn active" onclick="setSimMode('crab')">锁头斜移贴靠</button>
+              <button class="seg-btn" onclick="setSimMode('stop')">停稳转轮换向</button>
+              <button class="seg-btn" onclick="setSimMode('fail')">时间不足风险</button>
+            </div>
+          </div>
+          <canvas id="agvCanvas" width="640" height="290"></canvas>
+          <div class="sim-controls">
+            <span style="font-size:12.5px; color:var(--text-muted);" id="simStatusText">阶段：锁头曲线斜移贴靠工位（车头航向 θ 保持 0° 不变）</span>
+            <div class="btn-group">
+              <button class="seg-btn" id="playPauseBtn" onclick="toggleSimPlay()">暂停演示</button>
+              <button class="seg-btn" onclick="resetSim()">重播</button>
+            </div>
+          </div>
+          <div class="sim-caption" id="simCaption">
+            <strong>场景说明：</strong>对应第 2 页路径图。车头朝向始终锁定水平向右（保证货物姿态），车体沿曲线斜移贴靠工位，四轮并行指向切线运动方向。
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Overall System Done vs Todo -->
+    <section id="system">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">Part 2 · 整体系统与当前研究范围（对应汇报第 3 页）</div>
+          <h2>六大系统模块：已做、待做与各自意义</h2>
+          <p class="section-desc">
+            点击下方流程中的任意模块查看详情；目前集中完成第 ⑤ 部分（局部轨迹优化）核心算法与仿真对照，其余模块已确立技术选型与接口规范，待集成与实车闭环。
+          </p>
+        </div>
+      </div>
+
+      <div class="pipeline-strip" id="pipelineStrip">
+        <button class="pipe-node" data-idx="0" onclick="selectModule(0)">
+          <span class="pipe-step">模块 ① · 感知层</span>
+          <span class="pipe-title">激光感知与滤波</span>
+          <span><span class="badge badge-todo">待做 · 选型已定</span></span>
+        </button>
+        <button class="pipe-node" data-idx="1" onclick="selectModule(1)">
+          <span class="pipe-step">模块 ② · 地图定位</span>
+          <span class="pipe-title">建图定位与障碍图</span>
+          <span><span class="badge badge-todo">待做 · 架构已定</span></span>
+        </button>
+        <button class="pipe-node" data-idx="2" onclick="selectModule(2)">
+          <span class="pipe-step">模块 ③ · 全局规划</span>
+          <span class="pipe-title">多模式路径搜索</span>
+          <span><span class="badge badge-partial">部分已做</span></span>
+        </button>
+        <button class="pipe-node" data-idx="3" onclick="selectModule(3)">
+          <span class="pipe-step">模块 ④ · 空间约束</span>
+          <span class="pipe-title">安全走廊建立</span>
+          <span><span class="badge badge-todo">待做 · 近期重点</span></span>
+        </button>
+        <button class="pipe-node focus-core active" data-idx="4" onclick="selectModule(4)">
+          <span class="pipe-step">模块 ⑤ · 当前主攻</span>
+          <span class="pipe-title">局部轨迹优化</span>
+          <span><span class="badge badge-done">核心已做 · GSV+W</span></span>
+        </button>
+        <button class="pipe-node" data-idx="5" onclick="selectModule(5)">
+          <span class="pipe-step">模块 ⑥ · 闭环执行</span>
+          <span class="pipe-title">控制器与实车闭环</span>
+          <span><span class="badge badge-todo">待做 · 联调验证</span></span>
+        </button>
+      </div>
+
+      <div class="pipe-detail-panel" id="pipeDetailPanel"></div>
+
+      <div style="margin-top: 22px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:12px;">
+          <h3 style="font-size:17px;">全系统“已做 / 待做 / 明确意义”对照表</h3>
+          <div class="filter-row">
+            <button class="seg-btn active" onclick="filterMatrix('all', this)">全部 (6)</button>
+            <button class="seg-btn" onclick="filterMatrix('done', this)">核心已做 (1)</button>
+            <button class="seg-btn" onclick="filterMatrix('partial', this)">部分已做 (1)</button>
+            <button class="seg-btn" onclick="filterMatrix('todo', this)">待做/待集成 (4)</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table id="matrixTable">
+            <thead>
+              <tr>
+                <th style="width:140px;">系统模块</th>
+                <th style="width:110px;">状态</th>
+                <th>已经做了什么（已验证/已冻结）</th>
+                <th>还需要做什么（待做清单）</th>
+                <th>在毕业设计中的意义</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr data-status="todo">
+                <td><strong>① 激光感知</strong><br/><span style="font-size:12px; color:var(--text-muted);">单 MID-360 + IMU</span></td>
+                <td><span class="badge badge-todo">待做</span></td>
+                <td>确定单台 MID-360 传感器方案与地面分割候选（GroundGrid / Patchwork++），梳理时间戳与外参校准清单。</td>
+                <td>接入 Livox driver2 数据流；完成去畸变、自车点云过滤、地面分离与按实际车高投影的低矮/悬空障碍提取。</td>
+                <td>提供干净、无畸变的实时环境障碍点云，是建图与安全避障的源头输入。</td>
+              </tr>
+              <tr data-status="todo">
+                <td><strong>② 建图与定位</strong><br/><span style="font-size:12px; color:var(--text-muted);">FAST-LIO2 + ROG-Map</span></td>
+                <td><span class="badge badge-todo">待做</span></td>
+                <td>明确“FAST-LIO2 里程计 + 静态二维全局栅格 + 实时局部占据图（ROG-Map）”架构及空闲/占据/未知三态需求。</td>
+                <td>实测验证 FAST-LIO2 与 MID-360 适配；搭建静态+局部障碍统一查询接口，支持障碍动态消失后的清除。</td>
+                <td>保障定位与障碍地图坐标系一致，为重规划和避障碰撞检查提供统一世界基准。</td>
+              </tr>
+              <tr data-status="partial">
+                <td><strong>③ 全局/前端路径</strong><br/><span style="font-size:12px; color:var(--text-muted);">4WIS 多模式搜索</span></td>
+                <td><span class="badge badge-partial">部分已做</span></td>
+                <td>已移植 C-AWS C++ Hybrid-A* 离线前端并冻结 P2/P3 参考路径、滚动分支 <code class="mono">D_i</code> 与模式先验 <code class="mono">M</code>；完成 4WIS 多模式（阿克曼/横移/原地旋转）节点状态与切换代价设计。</td>
+                <td>接入模块 ② 二维障碍地图碰撞查询与真实车体包络；加入实测级停车转轮耗时下界；打通遇新障碍后从实测状态的快速重搜索接口。</td>
+                <td>决定拓扑路径、模式切换序列与合法分支初值，避免非凸后端优化陷入局部极小或不可行分支。</td>
+              </tr>
+              <tr data-status="todo">
+                <td><strong>④ 安全走廊建立</strong><br/><span style="font-size:12px; color:var(--text-muted);">多圆包络凸空间</span></td>
+                <td><span class="badge badge-todo">待做 · 下一步</span></td>
+                <td>完成车体多圆覆盖与安全走廊设计方案及原理示意图（<code class="mono">output/图件/安全走廊与车体包络示意.svg</code>）。</td>
+                <td>沿前端路径自动扩张凸可行走廊；把转轮扫掠边界计入覆盖圆半径；为切换位姿释放安全可调邻域，并写成凸不等式接入后端。</td>
+                <td>把非凸障碍环境转化为后端可高效求解的凸可行域，既保证轨迹与车体包络无碰撞，又允许局部重塑路径优化轮向。</td>
+              </tr>
+              <tr data-status="done">
+                <td><strong>⑤ 局部轨迹优化</strong><br/><span style="font-size:12px; color:var(--text-muted);">DPtraj + GSV+W</span></td>
+                <td><span class="badge badge-done">核心已做</span></td>
+                <td>
+                  1. 复现定位 C-AWS 原后端三大病灶；<br/>
+                  2. 迁移 DPtraj 几何—时间分离模型；<br/>
+                  3. 构建 <code class="mono">G→G+S→G+S+V→G+S+V+W</code> 与增强 V 波纹抑制；<br/>
+                  4. 完成 P1/P2/P3 22 组 ±75° 规范对照、±90° 实解重求、P2 原地旋+斜行及 <code class="mono">output/四轮独立转向仿真</code> 动态图网页。
+                </td>
+                <td>
+                  1. 接入模块 ④ 安全走廊避障凸约束并释放切换位姿联合优化；<br/>
+                  2. 评估在线求解耗时与热启动加速；<br/>
+                  3. 按实车需要引入转向角加速度硬界及 360° 就近分支选择逻辑。
+                </td>
+                <td><strong>论文核心算法贡献：</strong>彻底解决低速尺度退化、段内转向率超限、严格零速奇异与停车转轮时间脱节，输出四轮物理可执行轨迹。</td>
+              </tr>
+              <tr data-status="todo">
+                <td><strong>⑥ 控制器与执行</strong><br/><span style="font-size:12px; color:var(--text-muted);">跟踪与状态机</span></td>
+                <td><span class="badge badge-todo">待做</span></td>
+                <td>完成底盘能力前提梳理与“减速—停稳—转向—确认—起步”分阶段执行状态机设计；定位原系统失败零控制回退风险。</td>
+                <td>实测标定底盘转角零位、转向速率/加速度、延迟与原地转轮时长；实现短时域轨迹跟踪器与停稳转轮控制；在仿真与实车中将实测轨迹与预设轨迹对齐对比。</td>
+                <td>验证规划轨迹在真实延迟、地面摩擦和激光感知噪声下的跟踪表现，形成端到端实测结论。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Local Optimization Sources & Achievements -->
+    <section id="local-opt">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">Part 3 · 第⑤部分核心成果与方法来源</div>
+          <h2>规划优化的学术来源、模型迁移与 GSV+W 递进成果</h2>
+          <p class="section-desc">
+            明确区分“借鉴自文献的部分”与“本人迁移重构和新增解决的部分”，不混同方法归属。
+          </p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="tabs-bar">
+          <button class="tab-btn active" onclick="switchTab('tab-lineage', this)">1. 规划优化部分的来源分工</button>
+          <button class="tab-btn" onclick="switchTab('tab-model', this)">2. DPtraj 迁移与 GSV+W 架构</button>
+          <button class="tab-btn" onclick="switchTab('tab-ablation', this)">3. G → GS → GSV 消融证据</button>
+        </div>
+
+        <!-- Tab 1: Method Lineage -->
+        <div id="tab-lineage" class="tab-pane active">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:190px;">方法/文献来源</th>
+                  <th>原始核心思想与借用部分</th>
+                  <th>局限或不能直接照搬的原因</th>
+                  <th>本人的适应性迁移与新增工作</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>C-AWS</strong><br/><span style="font-size:12px; color:var(--text-muted);">IROS 2024</span></td>
+                  <td>提供 4WIS 刚体轮速运动学映射、Hybrid-A* 搜索前端、模式切换零速关键帧及轮端约束问题起点。</td>
+                  <td>未归一化方向约束在低速下尺度塌缩；节点约束不保段内；严格零速时 <code class="mono">atan2 / vx/|vx|</code> 数值奇异；缺少独立停车转轮曲线与时长耦合。</td>
+                  <td>离线复现并定位三大实测缺陷；保留其前端参考、物理限值与滚动分支框架，重构整个连续优化后端。</td>
+                </tr>
+                <tr>
+                  <td><strong>DPtraj</strong><br/><span style="font-size:12px; color:var(--text-muted);">Science Robotics 2025</span></td>
+                  <td>提供“几何路径与时间进度解耦（双层多项式表示）”与数值稳定设计启发。</td>
+                  <td>原方法面向阿克曼（Ackermann）车辆，利用 <code class="mono">(x, y)</code> 微分平坦特性，无法直接表达 4WIS 独立的车身航向 <code class="mono">ψ</code> 与四轮协调约束。</td>
+                  <td>针对 4WIS 保留 <code class="mono">[x(ξ), y(ξ), ψ(ξ)]</code> 三分量五次 Hermite 几何 + 五次 Bernstein 单调时钟，重新推导轮向解析表达与连续导数。</td>
+                </tr>
+                <tr>
+                  <td><strong>4WIS 多模式框架</strong><br/><span style="font-size:12px; color:var(--text-muted);">多模式前端与走廊思路</span></td>
+                  <td>提供阿克曼/横移/原地旋转三类模式组织、以及基于多圆覆盖的安全走廊构造思路。</td>
+                  <td>前端搜索代价仅做粗略转轮耗时估计，无法自动保障段内连续瞬时率及切换前后的协同优化。</td>
+                  <td>计划采用其多模式与走廊组织作为模块 ③/④ 骨架，并在后端构建固定模式序列下的运动—停车协同优化器。</td>
+                </tr>
+                <tr style="background: var(--done-soft);">
+                  <td><strong>本人核心后端</strong><br/><span style="font-size:12px; color:var(--done); font-weight:700;">G + S + V + W</span></td>
+                  <td colspan="3">
+                    完成四级耦合重构：<strong>G</strong>（单位几何轮向分离速度尺度）、<strong>S</strong>（跨段转向率连续与角加速度积分）、<strong>V</strong>（真实时间车身 C² 连续、Jerk 抑制波纹及段内密检）、<strong>W</strong>（严格零速期间七次/三次独立电机轮角轨迹与停车时长联合优化），并建立 22 组规范对比与独立数值审计链。
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Tab 2: DPtraj + GSV+W Architecture -->
+        <div id="tab-model" class="tab-pane">
+          <div class="grid-2">
+            <div>
+              <h3 style="font-size:17px; margin-bottom:10px;">几何—时间解耦数学核心</h3>
+              <div class="formula-box">
+<span class="formula-comment">// 1. 局部几何与单调时钟参数化 (ξ ∈ [0,1], τ = (t - t_k)/H_k)</span>
+<span class="formula-hi">q_k(ξ) = [x(ξ), y(ξ), ψ(ξ)]^T</span>   <span class="formula-comment"># 五次 Hermite 几何多项式（保留独立航向 ψ）</span>
+<span class="formula-hi">ξ_k(τ) = Σ b_j B_j^5(τ)</span>         <span class="formula-comment"># 五次 Bernstein 时钟，b_{j+1} ≥ b_j 保证单调</span>
+
+<span class="formula-comment">// 2. 纯几何轮向 β_i 与物理推进速度 ξ̇ 分离</span>
+<span class="formula-hi">β_i(ξ) = R(ψ)^T q_{ξ,xy} + q_{ξ,ψ} J r_i</span>   <span class="formula-comment"># 与速度大小无关的几何轮向向量</span>
+<span class="formula-hi">e_i(ξ) = D_i β_i / ||β_i||</span>                <span class="formula-comment"># 单位轮向，u_i = D_i ||β_i|| ξ̇</span>
+<span class="formula-hi">δ̇_i(t) = (β_ix β'_iy - β_iy β'_ix)/||β_i||² · ξ̇</span>  <span class="formula-comment"># 段内真实瞬时转向速率</span>
+              </div>
+              <div class="callout callout-primary" style="margin-top:10px;">
+                <strong>为什么能治本？</strong> 即使车辆减速到极低速（<code class="mono">ξ̇ → 0</code>），只要几何切线 <code class="mono">β<sub>i</sub></code> 不退化，单位轮向 <code class="mono">e<sub>i</sub></code> 与物理机械角 <code class="mono">δ<sub>i</sub></code> 依然清晰稳定，彻底避免方向不等式被轮速幅值缩成零。
+              </div>
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap:10px;">
+              <div class="detail-box">
+                <h4><span class="badge badge-primary">G</span> 单位几何轮向 + 时间进度分配</h4>
+                <p style="margin:4px 0 0; font-size:13px; color:var(--text-secondary);">用 <code class="mono">e_{i,x} ≥ cos(δ_max)</code> 与归一化方向点积替代带速度模长约束，消除低速尺度退化。</p>
+              </div>
+              <div class="detail-box">
+                <h4><span class="badge badge-primary">S</span> 跨段实际转向率衔接 + 角加速度平滑</h4>
+                <p style="margin:4px 0 0; font-size:13px; color:var(--text-secondary);">强制区间衔接处实际转向率连续，最小化转向角加速度平方时间积分 <code class="mono">J_S</code>。</p>
+              </div>
+              <div class="detail-box">
+                <h4><span class="badge badge-primary">V</span> 物理 C² 连续 + Jerk 抑波纹 + 段内密检</h4>
+                <p style="margin:4px 0 0; font-size:13px; color:var(--text-secondary);">强制真实车身加速度连续，加权抑制车身加速度与 Jerk（P1 增强 V 权重 1.0），在区间内加密检查物理限值。</p>
+              </div>
+              <div class="detail-box" style="border-left: 3px solid var(--done);">
+                <h4><span class="badge badge-done">W</span> 严格零速独立转轮与联合时间协同</h4>
+                <p style="margin:4px 0 0; font-size:13px; color:var(--text-secondary);">停车时车身与驱动轮速恒零，使用<strong>七次 Bernstein</strong>（P1-b/P3，保证起止转向速率/加速度为 0）或<strong>三次单调族</strong>（P2）显式规划 <code class="mono">δ_i(t)</code> 与 <code class="mono">T_W</code>，并与两侧行驶段联合调整边界轮角。</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 3: G -> GS -> GSV Ablation -->
+        <div id="tab-ablation" class="tab-pane">
+          <p style="margin-top:0; color:var(--text-secondary);">
+            在 <strong>P1-a（61 节点人工近停车软参考）</strong> 同一任务下逐步叠加 G、S、V（数据源自 <code class="mono">表13.csv</code> 与 <code class="mono">表14.csv</code>）：
+          </p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>演化阶段</th>
+                  <th>节点必要平均率峰 (rad/s)</th>
+                  <th>转向率连接跳变 (rad/s)</th>
+                  <th>全局瞬时率峰 (rad/s)</th>
+                  <th>接地点加速度峰 (m/s²)</th>
+                  <th>速度上冲 &gt;0.01 m/s 区间数</th>
+                  <th>核心意义与验证结论</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>B（原公开后端）</strong></td>
+                  <td class="num val-bad">29.066952</td>
+                  <td class="num val-bad">96.755083</td>
+                  <td class="num val-bad">2017.111786</td>
+                  <td class="num">0.476728</td>
+                  <td class="num">0</td>
+                  <td>低速乘积尺度退化，节点必要率严重超限</td>
+                </tr>
+                <tr>
+                  <td><strong>G-scaled</strong></td>
+                  <td class="num val-bad">28.574230</td>
+                  <td class="num">—</td>
+                  <td class="num val-bad">1.837e+06</td>
+                  <td class="num val-bad">421.416795</td>
+                  <td class="num">—</td>
+                  <td>未单位化时尺度病灶依旧存在</td>
+                </tr>
+                <tr>
+                  <td><strong>G-unit（单位轮向）</strong></td>
+                  <td class="num val-good">1.570801</td>
+                  <td class="num">—</td>
+                  <td class="num val-bad">1.126e+05</td>
+                  <td class="num val-bad">568.817297</td>
+                  <td class="num">—</td>
+                  <td><strong>G 的意义：</strong>单位化一举将节点必要率压至限值内</td>
+                </tr>
+                <tr>
+                  <td><strong>G+S（转向平滑）</strong></td>
+                  <td class="num val-good">1.570694</td>
+                  <td class="num val-good">4.844e-09</td>
+                  <td class="num">1.584181</td>
+                  <td class="num val-bad">9.888370</td>
+                  <td class="num val-bad">31</td>
+                  <td><strong>S 的意义：</strong>衔接跳变降 10 个数量级；仍存在速度波纹</td>
+                </tr>
+                <tr>
+                  <td><strong>G+S+V（完整行驶）</strong></td>
+                  <td class="num val-good">1.568162</td>
+                  <td class="num val-good">2.482e-13</td>
+                  <td class="num val-good">1.569681</td>
+                  <td class="num val-good">0.525737</td>
+                  <td class="num val-good">0</td>
+                  <td><strong>V 的意义：</strong>轮接地点加速度降 94.68%，波纹清零，全项通过</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Advisor Core Questions Clarified -->
+    <section id="advisor-qa">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">Part 4 · 老师核心问题逐项梳理与答疑</div>
+          <h2>规划/优化/实测时间关系、全向路径跟随问题与约束失效辨析</h2>
+          <p class="section-desc">
+            针对老师重点提出的七个关键梳理点，逐一澄清“规划与优化的边界”“三类时间的关系”“完全照路径点走为什么会出事”“模型失效与物理限制的本质区别”以及“不同运动需求下停车车轮的状态与约束”。
+          </p>
+        </div>
+      </div>
+
+      <!-- 4.1 Three Times & Planning Inclusion -->
+      <div class="card" style="margin-bottom: 18px;">
+        <h3 style="font-size:18px; margin-bottom:10px;">一、规划、优化与实测时间的三重关系（以及规划部分要不要纳入）</h3>
+        <div class="time-chain">
+          <div class="time-block">
+            <span class="badge badge-primary">① 规划/优化求解耗时</span>
+            <h4 style="margin-top:8px;">算力时间 T<sub>solve</sub></h4>
+            <div class="time-formula">T_solve = T_frontend + T_IPOPT</div>
+            <p style="font-size:13px; color:var(--text-secondary); margin:0;">
+              前端搜索与后端 CasADi/IPOPT 优化计算消耗的 CPU 时间。目前前端独立离线移植、后端求解尚未纳入高频控制环，<strong>不与轨迹物理时长混为一谈</strong>。
+            </p>
+          </div>
+          <div class="time-block">
+            <span class="badge badge-done">② 优化输出计划时长</span>
+            <h4 style="margin-top:8px;">轨迹参考时间 T<sub>plan</sub></h4>
+            <div class="time-formula">T_plan = Σ H_k (行驶) + Σ T_W,j (停轮)</div>
+            <p style="font-size:13px; color:var(--text-secondary); margin:0;">
+              当前 P1/P2/P3 汇报的“总执行时间”即为此项（如 P3 的 10.016s），是满足理想刚体运动学与舵轮限位/速率下的理论可执行时长。
+            </p>
+          </div>
+          <div class="time-block" style="border-color: var(--partial-border); background: var(--partial-soft);">
+            <span class="badge badge-partial">③ 上车实测任务时间</span>
+            <h4 style="margin-top:8px;">实车闭环耗时 T<sub>meas</sub></h4>
+            <div class="time-formula">T_meas ≈ T_drive + T_turn_real + T_wait + T_wait_solve</div>
+            <p style="font-size:13px; color:var(--text-secondary); margin:0;">
+              实测还包含制动停稳 T<sub>brake</sub>、通信延迟 T<sub>cmd</sub>、实测轮角到位确认 T<sub>settle</sub>，以及<strong>若遇新障碍停稳等待重规划时的求解等待</strong>。
+            </p>
+          </div>
+        </div>
+        <div class="callout callout-primary">
+          <strong>规划部分要不要纳入？如何与实测时间对接？</strong><br/>
+          <strong>必须纳入整体系统架构，但采用分层解耦：</strong>① <strong>前端规划</strong>负责避障拓扑路径、模式序列和初值时间；② <strong>后端优化</strong>负责局部几何微调、时间分配与停车转轮协同；③ <strong>实车运行时</strong>采用“低频重规划 + 高频跟踪控制 + 停稳转轮状态机”，若发现新障碍则先触发独立安全制动，<strong>在停稳确认后从实测状态发起重规划</strong>——此时等待求解的时间如实计入实测总任务时间 T<sub>meas</sub>，从而避免求解耗时直接拖垮行驶控制实时性。
+        </div>
+      </div>
+
+      <!-- 4.2 Following Path Points & 2D Execution & Model Failure vs Physical Limits -->
+      <div class="grid-2" style="margin-bottom: 18px;">
+        <div class="card">
+          <h3 style="font-size:17.5px; margin-bottom:10px;">二、“完全按照路径点走”车轮会有什么问题？（以及 2D 执行对比）</h3>
+          <p style="font-size:13.5px; color:var(--text-secondary); margin-top:0;">
+            在 <a href="file:///d:/llx/%E6%AF%95%E8%AE%BE%E9%80%89%E9%A2%98/output/%E5%9B%9B%E8%BD%AE%E7%8B%AC%E7%AB%8B%E8%BD%AC%E5%90%91%E4%BB%BF%E7%9C%9F/index.html"><strong>四轮独立转向仿真网页</strong></a> 中专门设有“完全照原参考折线走”与“锁定 B 空间轨迹拉长时间”对照，揭示三大根本缺陷：
+          </p>
+          <ul style="font-size:13.5px; color:var(--text-secondary); padding-left:18px; margin:8px 0;">
+            <li><strong>1. 折线连接处几何跳变：</strong>离散路径点构成的折线在节点处切线不连续，车体哪怕沿点位移动，计算出的四轮理想角度 δ<sub>i</sub> 也会发生瞬时跳变（需无穷大转向速率），执行器根本跟不上。</li>
+            <li><strong>2. 只拉长全局时间 k × T 治标不治本：</strong>锁定 2D 路径不变、单纯把时间放大 k 倍，虽能把转向速率和轮速等比例除以 k，但<strong>无法修复机械轮角越界</strong>（如 P3 原解 79.77° &gt; 75°），也<strong>无法消除严格零速处的轮向未定义</strong>，还白白拖慢全程效率。</li>
+            <li><strong>3. 优化前后的 2D 执行与转向角差异：</strong><br/>
+              · <em>优化前（B）</em>：僵硬贴合参考，低速段窗口被压缩，拐弯或末段出现转向率冲高（2.078 rad/s）和轮角越界（79.77°）；<br/>
+              · <em>优化后（GSV+W）</em>：在允许误差/安全走廊内<strong>主动微调局部 2D 进出曲线切线与曲率</strong>，把段内瞬时转向率稳稳压入 1.570 rad/s 内，并提前为停车预调轮角（P3 停轮差从 18.27° 降至 1.16°）。
+            </li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3 style="font-size:17.5px; margin-bottom:10px;">三、模型失效问题 vs 物理限制问题（严格区分两类根源）</h3>
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            <div class="detail-box" style="border-left: 4px solid var(--accent);">
+              <h4><span class="badge badge-accent">数学/数值层面</span> 模型失效问题（表达缺陷）</h4>
+              <ul>
+                <li><strong>低速尺度塌缩：</strong>乘积式方向约束在低速下趋零，导致数值容差放行 29.07 rad/s 尖峰。</li>
+                <li><strong>严格零速奇异：</strong><code class="mono">v=0 ⇒ q<sub>i</sub>=0</code>，<code class="mono">atan2</code> 与 <code class="mono">vx/|vx|</code> 崩溃（72 行非有限约束）。</li>
+                <li><strong>离散覆盖盲区：</strong>节点平均率满足 ≠ 段内瞬时率 δ̇<sub>i</sub>(t) 满足。</li>
+                <li><strong>几何奇点 β<sub>i</sub>=0：</strong>某轮恰好作为瞬时转动中心（ICM）时轮向不定（需设几何正则域排除）。</li>
+              </ul>
+            </div>
+            <div class="detail-box" style="border-left: 4px solid var(--danger);">
+              <h4><span class="badge badge-danger">硬件/环境层面</span> 物理限制问题（执行器硬约束）</h4>
+              <ul>
+                <li><strong>机械角与转向能力：</strong>仿真限位 ±75°/±90°（实车可 360°），最大转向速率 π/2 rad/s、转向角加速度及电机响应延迟。</li>
+                <li><strong>驱动能力：</strong>轮缘滚动线速 ≤ 2.5 m/s、轮接地点加速度 ≤ 2.5 m/s²、车身偏航加速度 ≤ π/4 rad/s²。</li>
+                <li><strong>纯滚动与碰撞：</strong>无侧滑协调关系与车体/转轮包络避障空间（安全走廊）。</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4.3 Different Motion Demands -> Parking Wheel States & Constraints -->
+      <div class="card">
+        <h3 style="font-size:17.5px; margin-bottom:10px;">四、不同运动轨迹需求下：停车时车轮的状态与约束条件归纳</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>运动轨迹需求类型</th>
+                <th>对应场景实例</th>
+                <th>停车时车体与滚动状态</th>
+                <th>停车期间车轮状态 δ<sub>i</sub>(t)</th>
+                <th>施加的核心约束与时间决策方式</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>1. 连续低速转弯（非严格零速）</strong></td>
+                <td>P1-a 软参考过弯</td>
+                <td>低速滑行非零（约 0.044 m/s），车轮连续滚动</td>
+                <td>由几何导数 β<sub>i</sub> 连续确定，无独立驻车曲线</td>
+                <td>单位几何轮向 e<sub>i</sub> + 物理 C² 连续 + 段内瞬时转向率 ≤ π/2</td>
+              </tr>
+              <tr>
+                <td><strong>2. 定点长驻车后改向</strong></td>
+                <td>P1-b 固定 4.8 s 严格停车</td>
+                <td>ẋ = ẏ = ω = 0，四轮滚动速度 u<sub>i</sub> = 0</td>
+                <td>七次 Bernstein 独立轮角曲线完成 124.82° 大幅调向</td>
+                <td>端点 δ̇<sub>i</sub> = δ̈<sub>i</sub> = 0；控制点凸包保证全段 |δ<sub>i</sub>| ≤ 75°、|δ̇<sub>i</sub>| ≤ γΩ；T<sub>W</sub> = 4.8 s 固定</td>
+              </tr>
+              <tr>
+                <td><strong>3. 复合路线中途停靠（自由/固定）</strong></td>
+                <td>P2-a (0.6/2.4s) / P2-b (自由)</td>
+                <td>停稳点位姿硬锁，滚动速度 u<sub>i</sub> = 0</td>
+                <td>三次单调转向曲线，两端衔接前后段几何轮向</td>
+                <td>峰值解析限率 <code class="mono">1.5|Δδ<sub>i</sub>|/T<sub>W</sub> ≤ γΩ</code>；P2-b 释放 T<sub>W</sub> ∈ [0.03, 5] s 联合优化</td>
+              </tr>
+              <tr>
+                <td><strong>4. 前进停稳转轮后倒行</strong></td>
+                <td>P3 短停换向（D++++ → ----）</td>
+                <td>切换节点 q<sub>j</sub> 处零速驻留，滚动方向反转</td>
+                <td>七次 Bernstein 曲线与两侧行驶轮向协同收敛至 1.16°</td>
+                <td>T<sub>W</sub> ∈ [0.03, 5] s 参与目标权衡；同时满足 <code class="mono">T<sub>W</sub> ≥ 7 max|Δδ<sub>i</sub>| / (3γΩ)</code> 充分界</td>
+              </tr>
+              <tr>
+                <td><strong>5. 原地旋转 90° + 锁头斜行</strong></td>
+                <td><code class="mono">v15_p2_spin_crab</code> 4 阶段验证</td>
+                <td>调轮阶段静止 (u<sub>i</sub>=0)；旋转阶段原地自转 (v=0, ω≠0)</td>
+                <td>调轮准备至 ±66.42°（旋转八字形）→ 旋转 → 停稳调至斜行角</td>
+                <td>显式拆分“静调轮—自转—静调轮—斜行”时序，总长 35.763 s 峰值转向率 1.569 rad/s 全程通过</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 5: 75 deg / 90 deg Simulation vs Real 360 deg Steering -->
+    <section id="real-360">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">Part 5 · 关键工程桥梁：仿真限位与实车 360° 全向衔接</div>
+          <h2>为什么仿真用 ±75° / ±90°？如何通过分支覆盖 360° 及实车落地注意</h2>
+          <p class="section-desc">
+            阐明“C-AWS 受限角度仿真”的学术对照意义、“±90° + 正反转分支 = 360° 全向”的运动学等价性，以及实车 360° 无硬限位时的就近转轮与轨迹对齐规范。
+          </p>
+        </div>
+      </div>
+
+      <div class="grid-asymmetric">
+        <div class="card" style="display:flex; flex-direction:column; gap:14px;">
+          <div>
+            <span class="badge badge-primary">1. 为什么实车可 360° 转，仿真却保留 ±75°？</span>
+            <ul style="font-size:13.5px; color:var(--text-secondary); padding-left:18px; margin:8px 0 0;">
+              <li><strong>同口径公平对照 C-AWS：</strong>原作者公开配置为 <code class="mono">±75°</code>，只有在同一机械限位下对比，才能把性能改善归因于本文的 GSV+W 模型而非“偷偷放宽机械角度”。</li>
+              <li><strong>更严苛的压力验证：</strong>±75° 边界更紧、更易触发换向与超限，在 ±75° 严苛条件下收敛且通过，说明算法在更宽松角度下具备充分裕度。</li>
+              <li><strong>转向速率约束 Ω = π/2 始终真实存在：</strong>实车虽无 360° 角度机械挡块，但舵轮转向电机依然受<strong>最大转速和角加速度</strong>限制；低速与停车“留多久、转多快”的物理本质问题依然存在。</li>
+            </ul>
+          </div>
+
+          <div>
+            <span class="badge badge-accent">2. 为什么“±90° + 正反转分支 D<sub>i</sub> = ±1”能等价覆盖 360°？</span>
+            <p style="font-size:13.5px; color:var(--text-secondary); margin:6px 0;">
+              任何 360° 平面期望运动方向 θ<sub>i</sub> ∈ (-180°, 180°]，总可以映射到 [-90°, +90°] 机械角域内：
+              若 |θ<sub>i</sub>| ≤ 90°，取 δ<sub>i</sub> = θ<sub>i</sub>, D<sub>i</sub> = +1；若 |θ<sub>i</sub>| &gt; 90°，则取 δ<sub>i</sub> = θ<sub>i</sub> ∓ 180° ∈ [-90°, +90°] 并令驱动<strong>反转</strong>（D<sub>i</sub> = -1）。二者产生的轮缘速度矢量完全相等！
+            </p>
+          </div>
+
+          <div class="callout callout-done">
+            <strong>3. 实车 360° 无硬限位时的“就近分支选择”与“统一执行”原则：</strong><br/>
+            当希望利用“<strong>轮角转 ≤90° + 驱动反转</strong>”来避免轮子傻转 180° 时：<br/>
+            ① <strong>前端</strong>只负责输出无碰路线与初始运动方向；<br/>
+            ② <strong>后端</strong>读取当前底盘<strong>实测轮角 δ<sub>i,meas</sub></strong>，在等效分支 (δ<sub>i</sub>, +u<sub>i</sub>) 与 (δ<sub>i</sub> ± 180°, -u<sub>i</sub>) 中选出角差最小、连续的机械轮角与带符号轮速；<br/>
+            ③ <strong>底盘执行层严格按规划下发的同一组 (δ<sub>i</sub>, u<sub>i</sub>) 执行</strong>，禁止底层驱动器自行“偷偷绕 180° 换向”导致驱动符号错配或线束多圈缠绕。
+          </div>
+        </div>
+
+        <div class="sim-box">
+          <div class="sim-controls">
+            <strong style="font-size:14px;">±90° + 驱动正反转分支覆盖 360° &amp; 就近选支交互图解</strong>
+            <div class="btn-group" id="branchBtns">
+              <button class="seg-btn active" onclick="setBranchDeg(35)">目标 35° (D=+1)</button>
+              <button class="seg-btn" onclick="setBranchDeg(140)">目标 140° (折算 -40°, D=-1)</button>
+              <button class="seg-btn" onclick="setBranchDeg(-125)">目标 -125° (折算 +55°, D=-1)</button>
+            </div>
+          </div>
+          <canvas id="branchCanvas" width="600" height="245"></canvas>
+          <div class="sim-caption" id="branchCaption">
+            期望速度方向 <strong>35°</strong> 落在 [-90°, +90°] 内，直接取机械轮角 <strong>+35°</strong>、滚动分支 <strong>D = +1（正转）</strong>。
+          </div>
+
+          <div class="detail-box" style="background:#ffffff;">
+            <h4 style="margin-bottom:6px;">上车实测与预设轨迹对齐：必须完成的 5 项工程检查</h4>
+            <ul style="font-size:13px; color:var(--text-secondary); padding-left:18px; margin:0;">
+              <li><strong>舵轮零位与方向标定：</strong>逐轮标定机械零偏、转向正负定义及驱控延迟（ms 级），避免左右对称误差。</li>
+              <li><strong>真实转向耗时与角加速度标定：</strong>空载/满载下测定不同转角幅度的实际到位时间，修正规划中的 T<sub>W</sub> 下界。</li>
+              <li><strong>实测轮角反馈闭环初始化：</strong>每次停车再起步或重规划，必须以实测 δ<sub>i,meas</sub> 作为起点，不累计误差。</li>
+              <li><strong>多圈解卷绕与防缠绕保护：</strong>对连续 360° 转向模组记录累计圈数，超界时利用停车窗口安全回零或选反向分支。</li>
+              <li><strong>实测轨迹叠图对齐验收：</strong>将激光定位记录的实车 2D 轨迹、实测轮角/轮速与仿真预设曲线同坐标系对比，分别报告跟踪误差与实测总时间。</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 6: Quantitative Experimental Data -->
+    <section id="experiments">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">Part 6 · 定量实验对照数据（±75° 主协议 &amp; ±90° 实解验证）</div>
+          <h2>P1 / P2 / P3 多场景实测与优化前后完整对比</h2>
+          <p class="section-desc">
+            包含已验收的 ±75° 主实验（22 组）及 ±90° 重求解对照（<code class="mono">90度对比实验_20261114</code>），所有轨迹均经独立密集采样复核。
+          </p>
+        </div>
+        <div class="btn-group">
+          <button class="seg-btn active" onclick="selectScenario('all', this)">全部场景</button>
+          <button class="seg-btn" onclick="selectScenario('p1', this)">P1 严格停车</button>
+          <button class="seg-btn" onclick="selectScenario('p2', this)">P2 完整路线</button>
+          <button class="seg-btn" onclick="selectScenario('p3', this)">P3 短停协同</button>
+          <button class="seg-btn" onclick="selectScenario('deg90', this)">±90° 重求解对照</button>
+        </div>
+      </div>
+
+      <!-- Charts -->
+      <div class="grid-2" style="margin-bottom: 18px;">
+        <div class="chart-card">
+          <h3 style="font-size:15.5px; margin-bottom:4px;">行驶实际瞬时转向率峰值对比（上限 π/2 ≈ 1.571 rad/s）</h3>
+          <p style="font-size:12.5px; color:var(--text-muted); margin:0 0 12px;">B 基线在 P2 中节点通过但段内实际峰达 2.078 rad/s；GSV+W 全部压入 1.571 rad/s 安全红线内</p>
+          <svg viewBox="0 0 540 220" style="width:100%; height:auto; display:block;">
+            <line x1="65" y1="25" x2="515" y2="25" stroke="#e2e8f0" stroke-dasharray="3,3"/>
+            <line x1="65" y1="70" x2="515" y2="70" stroke="#e2e8f0" stroke-dasharray="3,3"/>
+            <line x1="65" y1="115" x2="515" y2="115" stroke="#e2e8f0" stroke-dasharray="3,3"/>
+            <line x1="65" y1="160" x2="515" y2="160" stroke="#cbd5e1"/>
+            <line x1="65" y1="75.2" x2="515" y2="75.2" stroke="#dc2626" stroke-width="1.8" stroke-dasharray="6,4"/>
+            <text x="512" y="69" text-anchor="end" font-size="11" fill="#dc2626" font-weight="700">速率上限 π/2 = 1.571 rad/s</text>
+
+            <text x="56" y="164" text-anchor="end" font-size="11" fill="#64748b">0.0</text>
+            <text x="56" y="119" text-anchor="end" font-size="11" fill="#64748b">0.83</text>
+            <text x="56" y="74" text-anchor="end" font-size="11" fill="#64748b">1.67</text>
+            <text x="56" y="29" text-anchor="end" font-size="11" fill="#64748b">2.50</text>
+
+            <rect x="95" y="108.3" width="28" height="51.7" rx="4" fill="#94a3b8"/>
+            <text x="109" y="102" text-anchor="middle" font-size="10.5" fill="#475569" font-weight="700">0.958</text>
+            <rect x="129" y="152.8" width="28" height="7.2" rx="4" fill="#059669"/>
+            <text x="143" y="146" text-anchor="middle" font-size="10.5" fill="#059669" font-weight="700">0.134</text>
+            <text x="126" y="182" text-anchor="middle" font-size="12" fill="#0f172a" font-weight="700">P1-b 严格停</text>
+
+            <rect x="215" y="47.8" width="28" height="112.2" rx="4" fill="#dc2626"/>
+            <text x="229" y="42" text-anchor="middle" font-size="10.5" fill="#dc2626" font-weight="700">2.078 超限</text>
+            <rect x="249" y="75.2" width="28" height="84.8" rx="4" fill="#059669"/>
+            <text x="263" y="70" text-anchor="middle" font-size="10.5" fill="#059669" font-weight="700">1.570</text>
+            <text x="246" y="182" text-anchor="middle" font-size="12" fill="#0f172a" font-weight="700">P2-a 固定停</text>
+
+            <rect x="335" y="47.8" width="28" height="112.2" rx="4" fill="#dc2626"/>
+            <text x="349" y="42" text-anchor="middle" font-size="10.5" fill="#dc2626" font-weight="700">2.078 超限</text>
+            <rect x="369" y="75.2" width="28" height="84.8" rx="4" fill="#059669"/>
+            <text x="383" y="70" text-anchor="middle" font-size="10.5" fill="#059669" font-weight="700">1.570</text>
+            <text x="366" y="182" text-anchor="middle" font-size="12" fill="#0f172a" font-weight="700">P2-b 自由停</text>
+
+            <rect x="445" y="106.0" width="28" height="54.0" rx="4" fill="#94a3b8"/>
+            <text x="459" y="100" text-anchor="middle" font-size="10.5" fill="#475569" font-weight="700">0.999*</text>
+            <rect x="479" y="106.8" width="28" height="53.2" rx="4" fill="#059669"/>
+            <text x="493" y="100" text-anchor="middle" font-size="10.5" fill="#059669" font-weight="700">0.984</text>
+            <text x="476" y="182" text-anchor="middle" font-size="12" fill="#0f172a" font-weight="700">P3 短停协同</text>
+
+            <rect x="95" y="198" width="12" height="12" rx="2" fill="#94a3b8"/>
+            <text x="112" y="208" font-size="11" fill="#475569">B 基线（合法）</text>
+            <rect x="215" y="198" width="12" height="12" rx="2" fill="#dc2626"/>
+            <text x="232" y="208" font-size="11" fill="#dc2626">B 基线（超限）</text>
+            <rect x="335" y="198" width="12" height="12" rx="2" fill="#059669"/>
+            <text x="352" y="208" font-size="11" fill="#059669">GSV+W（全通过）</text>
+            <text x="455" y="208" font-size="10.5" fill="#64748b">*B在P3轮角79.77°超限</text>
+          </svg>
+        </div>
+
+        <div class="chart-card">
+          <h3 style="font-size:15.5px; margin-bottom:4px;">W 联合协同优化 vs 冻结后补 W（完整可行方案对比）</h3>
+          <p style="font-size:12.5px; color:var(--text-muted); margin:0 0 12px;">允许运动段参与协同调轮：停车轮向差缩小一个数量级，合计停车时间显著缩减</p>
+          <svg viewBox="0 0 540 220" style="width:100%; height:auto; display:block;">
+            <text x="135" y="20" text-anchor="middle" font-size="12" fill="#0f172a" font-weight="700">停车最大轮向差 (°)</text>
+            <line x1="35" y1="160" x2="245" y2="160" stroke="#cbd5e1"/>
+            <rect x="55" y="48.1" width="32" height="111.9" rx="4" fill="#3b82f6"/>
+            <text x="71" y="42" text-anchor="middle" font-size="10.5" fill="#1d4ed8" font-weight="700">65.42°</text>
+            <rect x="93" y="156.9" width="32" height="3.1" rx="2" fill="#7c3aed"/>
+            <text x="109" y="150" text-anchor="middle" font-size="10.5" fill="#7c3aed" font-weight="700">1.80°</text>
+            <text x="90" y="180" text-anchor="middle" font-size="11.5" fill="#0f172a" font-weight="700">P2-b 自由停</text>
+
+            <rect x="155" y="128.7" width="32" height="31.3" rx="4" fill="#3b82f6"/>
+            <text x="171" y="122" text-anchor="middle" font-size="10.5" fill="#1d4ed8" font-weight="700">18.27°</text>
+            <rect x="193" y="158.0" width="32" height="2.0" rx="2" fill="#7c3aed"/>
+            <text x="209" y="150" text-anchor="middle" font-size="10.5" fill="#7c3aed" font-weight="700">1.16°</text>
+            <text x="190" y="180" text-anchor="middle" font-size="11.5" fill="#0f172a" font-weight="700">P3 短停</text>
+
+            <line x1="270" y1="18" x2="270" y2="185" stroke="#e2e8f0"/>
+
+            <text x="405" y="20" text-anchor="middle" font-size="12" fill="#0f172a" font-weight="700">合计停车时间 (s) 与全程缩短</text>
+            <line x1="295" y1="160" x2="515" y2="160" stroke="#cbd5e1"/>
+            <rect x="315" y="54.3" width="32" height="105.7" rx="4" fill="#3b82f6"/>
+            <text x="331" y="48" text-anchor="middle" font-size="10.5" fill="#1d4ed8" font-weight="700">1.195s</text>
+            <rect x="353" y="154.7" width="32" height="5.3" rx="2" fill="#7c3aed"/>
+            <text x="369" y="147" text-anchor="middle" font-size="10.5" fill="#7c3aed" font-weight="700">0.060s</text>
+            <text x="350" y="180" text-anchor="middle" font-size="11.5" fill="#0f172a" font-weight="700">P2-b (-3.99%)</text>
+
+            <rect x="420" y="118.1" width="32" height="41.9" rx="4" fill="#3b82f6"/>
+            <text x="436" y="112" text-anchor="middle" font-size="10.5" fill="#1d4ed8" font-weight="700">0.474s</text>
+            <rect x="458" y="157.3" width="32" height="2.7" rx="2" fill="#7c3aed"/>
+            <text x="474" y="149" text-anchor="middle" font-size="10.5" fill="#7c3aed" font-weight="700">0.030s</text>
+            <text x="455" y="180" text-anchor="middle" font-size="11.5" fill="#0f172a" font-weight="700">P3 (-4.16%)</text>
+
+            <rect x="135" y="198" width="12" height="12" rx="2" fill="#3b82f6"/>
+            <text x="152" y="208" font-size="11" fill="#1d4ed8">冻结 GSV 行驶后补 W</text>
+            <rect x="305" y="198" width="12" height="12" rx="2" fill="#7c3aed"/>
+            <text x="322" y="208" font-size="11" fill="#7c3aed">联合 GSV+W 协同优化</text>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Data Table -->
+      <div class="table-wrap">
+        <table id="expTable">
+          <thead>
+            <tr>
+              <th>场景与限位</th>
+              <th>方法</th>
+              <th>总时间 (s)</th>
+              <th>停车时长 (s)</th>
+              <th>行驶轮角峰 (°)</th>
+              <th>行驶实际率峰 (rad/s)</th>
+              <th>停车轮向差 (°)</th>
+              <th>停车 W 实际峰 (rad/s)</th>
+              <th>综合验收判定</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr data-scene="p1">
+              <td><strong>P1-b 严格停车</strong><br/><span style="font-size:12px; color:var(--text-muted);">±75° · 固定 4.8s</span></td>
+              <td>B（零速适配）</td>
+              <td class="num">16.088901</td>
+              <td class="num">4.800000</td>
+              <td class="num">68.597202</td>
+              <td class="num">0.957701</td>
+              <td class="num">124.820297</td>
+              <td class="num">n.a.（未建模）</td>
+              <td><span class="badge badge-partial">行驶通过 · 缺转轮曲线</span></td>
+            </tr>
+            <tr data-scene="p1">
+              <td><strong>P1-b 严格停车</strong><br/><span style="font-size:12px; color:var(--text-muted);">±75° · 增强 V (jerk=1.0)</span></td>
+              <td><strong>增强 V GSV+W</strong></td>
+              <td class="num">16.125428</td>
+              <td class="num">4.800000</td>
+              <td class="num">66.691903</td>
+              <td class="num val-good">0.144324</td>
+              <td class="num">124.820297</td>
+              <td class="num val-good">0.823312</td>
+              <td><span class="badge badge-done">全过程通过 · 上冲降 98.2%</span></td>
+            </tr>
+            <tr data-scene="p2">
+              <td><strong>P2-a 完整路线</strong><br/><span style="font-size:12px; color:var(--text-muted);">±75° · 固定 0.6/2.4s</span></td>
+              <td>B（离线适配）</td>
+              <td class="num">24.929327</td>
+              <td class="num">0.6 / 2.4</td>
+              <td class="num">62.351274</td>
+              <td class="num val-bad">2.077731</td>
+              <td class="num">5.22 / 68.10</td>
+              <td class="num">0.228 / 0.743 (外部三次)</td>
+              <td><span class="badge badge-danger">段内瞬时率超限</span></td>
+            </tr>
+            <tr data-scene="p2">
+              <td><strong>P2-a 完整路线</strong><br/><span style="font-size:12px; color:var(--text-muted);">±75° · 固定 0.6/2.4s</span></td>
+              <td><strong>GSV+W</strong></td>
+              <td class="num">25.425387</td>
+              <td class="num">0.6 / 2.4</td>
+              <td class="num">62.537645</td>
+              <td class="num val-good">1.569793</td>
+              <td class="num">6.20 / 65.42</td>
+              <td class="num val-good">0.271 / 0.714</td>
+              <td><span class="badge badge-done">全通过 (-24.45%)</span></td>
+            </tr>
+            <tr data-scene="p2">
+              <td><strong>P2-b 自由停车</strong><br/><span style="font-size:12px; color:var(--text-muted);">±75° · 时长可优化</span></td>
+              <td>冻结 GSV 后补 W</td>
+              <td class="num">23.620260</td>
+              <td class="num">0.104 / 1.091</td>
+              <td class="num">62.537645</td>
+              <td class="num val-good">1.569793</td>
+              <td class="num">6.20 / 65.42</td>
+              <td class="num">1.569226</td>
+              <td><span class="badge badge-done">事后补全可行</span></td>
+            </tr>
+            <tr data-scene="p2">
+              <td><strong>P2-b 自由停车</strong><br/><span style="font-size:12px; color:var(--text-muted);">±75° · 时长可优化</span></td>
+              <td><strong>联合 GSV+W</strong></td>
+              <td class="num val-good">22.678597</td>
+              <td class="num val-good">0.030 / 0.030</td>
+              <td class="num">62.511557</td>
+              <td class="num val-good">1.569877</td>
+              <td class="num val-good">1.80 / 1.80</td>
+              <td class="num val-good">1.569226</td>
+              <td><span class="badge badge-done">联合协同 · 提速 3.99%</span></td>
+            </tr>
+            <tr data-scene="p3">
+              <td><strong>P3 短停换向</strong><br/><span style="font-size:12px; color:var(--text-muted);">±75° · 前进→停→倒行</span></td>
+              <td>B（论文公式版）</td>
+              <td class="num">9.718928</td>
+              <td class="num">0.030000</td>
+              <td class="num val-bad">79.766800</td>
+              <td class="num">0.999365</td>
+              <td class="num">19.841493</td>
+              <td class="num">n.a.（需 ≥0.220s）</td>
+              <td><span class="badge badge-danger">轮角超限 · 缺转轮时间</span></td>
+            </tr>
+            <tr data-scene="p3">
+              <td><strong>P3 短停换向</strong><br/><span style="font-size:12px; color:var(--text-muted);">±75° · 事后补全对照</span></td>
+              <td>冻结 GSV 后补 W</td>
+              <td class="num">10.450550</td>
+              <td class="num">0.474222</td>
+              <td class="num">75.000650</td>
+              <td class="num val-good">0.983596</td>
+              <td class="num">18.273122</td>
+              <td class="num">1.225957</td>
+              <td><span class="badge badge-done">事后补全可行</span></td>
+            </tr>
+            <tr data-scene="p3">
+              <td><strong>P3 短停换向</strong><br/><span style="font-size:12px; color:var(--text-muted);">±75° · 协同优化</span></td>
+              <td><strong>联合 GSV+W</strong></td>
+              <td class="num val-good">10.015664</td>
+              <td class="num val-good">0.030000</td>
+              <td class="num">75.000650</td>
+              <td class="num val-good">0.984322</td>
+              <td class="num val-good">1.155986</td>
+              <td class="num val-good">1.225958</td>
+              <td><span class="badge badge-done">联合协同 · 提速 4.16%</span></td>
+            </tr>
+            <tr data-scene="deg90">
+              <td><strong>P3 短停换向</strong><br/><span style="font-size:12px; color:var(--text-muted);">±90° 真实重求解</span></td>
+              <td>B 90° 适配</td>
+              <td class="num">9.646579</td>
+              <td class="num">0.030000</td>
+              <td class="num val-bad">101.501553</td>
+              <td class="num">—</td>
+              <td class="num">—</td>
+              <td class="num">n.a.（需 ≥0.227s）</td>
+              <td><span class="badge badge-danger">轮角仍超限 (101.5°)</span></td>
+            </tr>
+            <tr data-scene="deg90">
+              <td><strong>P3 短停换向</strong><br/><span style="font-size:12px; color:var(--text-muted);">±90° 真实重求解</span></td>
+              <td><strong>GSV+W (90°)</strong></td>
+              <td class="num val-good">9.955229</td>
+              <td class="num val-good">0.030000</td>
+              <td class="num val-good">90.000560</td>
+              <td class="num val-good">达标</td>
+              <td class="num val-good">~1.156</td>
+              <td class="num val-good">达标</td>
+              <td><span class="badge badge-done">90° 完整通过（时间缺口 0）</span></td>
+            </tr>
+            <tr data-scene="deg90">
+              <td><strong>P1-a 软参考</strong><br/><span style="font-size:12px; color:var(--text-muted);">±90° 真实重求解</span></td>
+              <td>B 90° vs GSV 90°</td>
+              <td class="num">11.513 / 11.873</td>
+              <td class="num">0.570 / 0.996</td>
+              <td class="num">67.10 / 65.99</td>
+              <td class="num"><span class="val-bad">3.595</span> / <span class="val-good">1.570</span></td>
+              <td class="num">—</td>
+              <td class="num">—</td>
+              <td><span class="badge badge-done">GSV 段内 8001 点峰达标</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Section 7: Roadmap for Complete System -->
+    <section id="roadmap">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">Part 7 · 接下来要做的完整系统规划（待做路线图）</div>
+          <h2>从“第⑤部分局部优化”扩展到“单雷达避障实车系统”</h2>
+          <p class="section-desc">
+            按先避障耦合、再前端感知、最后控制闭环实车对比的顺序推进，避免把局部优化的数学问题与感知硬件延迟混杂。
+          </p>
+        </div>
+      </div>
+
+      <div class="roadmap-grid">
+        <div class="road-card priority">
+          <div class="road-phase">阶段 A · 近期核心重点</div>
+          <h3 style="font-size:16px;">安全走廊构建与避障耦合</h3>
+          <p style="font-size:13px; color:var(--text-secondary); margin:0;">打通第 ④ 部分与第 ⑤ 部分。</p>
+          <ul>
+            <li>构造含转轮扫掠边界的多圆车体包络与沿路径局部凸安全走廊。</li>
+            <li>将走廊凸约束接入 GSV+W 后端，释放切换位姿进行有障碍联合优化。</li>
+            <li>统计避障场景求解耗时与热启动加速效果。</li>
+          </ul>
+        </div>
+
+        <div class="road-card">
+          <div class="road-phase">阶段 B · 前端搜索与重规划</div>
+          <h3 style="font-size:16px;">4WIS 多模式前端完善</h3>
+          <p style="font-size:13px; color:var(--text-secondary); margin:0;">升级第 ③ 部分，对接实时障碍图。</p>
+          <ul>
+            <li>为 Hybrid-A* 接入二维障碍碰撞检查与车体包络查询。</li>
+            <li>实现“阿克曼 / 蟹行 / 原地旋转”基元搜索及实测级转轮时间代价。</li>
+            <li>加入遇新障碍安全刹停、停稳后从实测状态发起重规划的闭环调度。</li>
+          </ul>
+        </div>
+
+        <div class="road-card">
+          <div class="road-phase">阶段 C · 激光感知与建图</div>
+          <h3 style="font-size:16px;">单 MID-360 感知建图链</h3>
+          <p style="font-size:13px; color:var(--text-secondary); margin:0;">完成第 ①、② 部分工程接入。</p>
+          <ul>
+            <li>完成 MID-360 与 IMU 外参、逐点时间戳与 FAST-LIO2 适配。</li>
+            <li>实现自车过滤、地面分割与按车体高度投影的二维静态+ROG-Map 局部障碍层。</li>
+            <li>验证动态障碍移走后的实时清除与在线碰撞监测。</li>
+          </ul>
+        </div>
+
+        <div class="road-card">
+          <div class="road-phase">阶段 D · 实车标定与闭环对比</div>
+          <h3 style="font-size:16px;">控制器执行与实车对齐</h3>
+          <p style="font-size:13px; color:var(--text-secondary); margin:0;">完成第 ⑥ 部分与实车 360° 落地。</p>
+          <ul>
+            <li>实测舵轮零偏、转向角速度/加速度、控制延迟及原地转轮真实耗时。</li>
+            <li>实现“就近分支选支 + 停稳转轮确认状态机 + 短时域跟踪控制”。</li>
+            <li>在 Isaac Sim 与实车上将实测 2D 轨迹/轮角曲线与仿真预设轨迹对齐验证。</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 8: Workspace Index -->
+    <section id="refs">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">Part 8 · 工作区现有核心成果与源码索引</div>
+          <h2>可直接打开的网页、报告与实验数据包</h2>
+        </div>
+      </div>
+      <div class="ref-grid">
+        <a class="ref-item" href="file:///d:/llx/%E6%AF%95%E8%AE%BE%E9%80%89%E9%A2%98/output/%E8%AE%BA%E6%96%87%E5%B7%A5%E4%BD%9C%E5%8F%B0/index.html">
+          <div class="ref-title">五章论文记录与可编辑/复制 LaTeX 工作台</div>
+          <div class="ref-path">output/论文工作台/index.html（支持点击公式直接修改、复制 LaTeX 与导出 Markdown）</div>
+        </a>
+        <a class="ref-item" href="file:///d:/llx/%E6%AF%95%E8%AE%BE%E9%80%89%E9%A2%98/output/%E5%9B%9B%E8%BD%AE%E7%8B%AC%E7%AB%8B%E8%BD%AC%E5%90%91%E4%BB%BF%E7%9C%9F/index.html">
+          <div class="ref-title">P1/P2/P3 交互式仿真动态图网页</div>
+          <div class="ref-path">output/四轮独立转向仿真/index.html</div>
+        </a>
+        <a class="ref-item" href="file:///d:/llx/%E6%AF%95%E8%AE%BE%E9%80%89%E9%A2%98/20261026%E7%A1%95%E5%A3%AB%E6%AF%95%E8%AE%BE%E7%B3%BB%E7%BB%9F%E6%96%B9%E6%A1%88_4WIS%E5%89%8D%E7%AB%AF%E4%B8%8E%E5%81%9C%E8%BD%A6%E8%BD%AC%E8%BD%AE%E8%81%94%E5%90%88%E4%BC%98%E5%8C%96.md">
+          <div class="ref-title">系统总体方案（感知/走廊/执行/时间）</div>
+          <div class="ref-path">20261026硕士毕设系统方案_4WIS前端与停车转轮联合优化.md</div>
+        </a>
+        <a class="ref-item" href="file:///d:/llx/%E6%AF%95%E8%AE%BE%E9%80%89%E9%A2%98/caws_geometry_time_backend/v11_final_protocol_p3_mechanism/%E6%9C%80%E7%BB%88%E6%96%B9%E6%B3%95%E4%B8%8E%E5%AE%9E%E9%AA%8C%E5%8F%A3%E5%BE%84_v1.0.md">
+          <div class="ref-title">GSV+W 最终数学模型与实验协议 v1.0</div>
+          <div class="ref-path">caws_geometry_time_backend/v11_final_protocol_p3_mechanism/最终方法与实验口径_v1.0.md</div>
+        </a>
+        <a class="ref-item" href="file:///d:/llx/%E6%AF%95%E8%AE%BE%E9%80%89%E9%A2%98/11%E6%9C%88%E5%B7%A5%E4%BD%9C%E8%BF%87%E7%A8%8B/90%E5%BA%A6%E5%AF%B9%E6%AF%94%E5%AE%9E%E9%AA%8C_20261114/%E5%AE%9E%E9%AA%8C%E6%8A%A5%E5%91%8A.md">
+          <div class="ref-title">±90° 真实重求解对照报告</div>
+          <div class="ref-path">11月工作过程/90度对比实验_20261114/实验报告.md</div>
+        </a>
+        <a class="ref-item" href="file:///d:/llx/%E6%AF%95%E8%AE%BE%E9%80%89%E9%A2%98/11%E6%9C%88%E5%B7%A5%E4%BD%9C%E8%BF%87%E7%A8%8B/75%E5%BA%A6_%E8%AE%BA%E6%96%87%E8%A1%A8%E6%A0%BC%E6%95%B0%E6%8D%AE%E6%95%B4%E7%90%86_20261123/%E6%95%B0%E6%8D%AE%E5%8C%85%E8%AF%B4%E6%98%8E.txt">
+          <div class="ref-title">±75° 22 组实验 &amp; 20 张论文表格数据包</div>
+          <div class="ref-path">11月工作过程/75度_论文表格数据整理_20261123/</div>
+        </a>
+        <a class="ref-item" href="file:///d:/llx/%E6%AF%95%E8%AE%BE%E9%80%89%E9%A2%98/caws_geometry_time_backend/v15_p2_spin_crab/verification.json">
+          <div class="ref-title">原地旋转 + 锁头斜行联合核验数据</div>
+          <div class="ref-path">caws_geometry_time_backend/v15_p2_spin_crab/verification.json</div>
+        </a>
+      </div>
+    </section>
+
+    <footer>
+      <span>四轮独立转向（4WIS）AGV 毕业设计成果总结与系统规划 · 离线自包含网页</span>
+      <span>工作区：<code class="mono">D:\llx\毕设选题</code></span>
+    </footer>
+  </main>
+
+  <script>
+    // =========================================================
+    // 1. 4WIS Interactive Canvas Demo
+    // =========================================================
+    const canvas = document.getElementById('agvCanvas');
+    const ctx = canvas.getContext('2d');
+    let simMode = 'crab';
+    let simPlaying = true;
+    let simT = 0;
+
+    const simMeta = {
+      crab: {
+        status: '阶段：锁头曲线斜移贴靠工位（车头航向 θ 保持 0° 不变）',
+        caption: '<strong>场景说明：</strong>对应第 2 页路径图。车头朝向始终锁定水平向右（保证货物姿态），车体沿曲线斜移贴靠工位，四轮并行指向切线运动方向。'
+      },
+      stop: {
+        status: '阶段：进站停稳 → 车身静止转轮 → 达标后再起步倒行',
+        caption: '<strong>W 协同优化效果：</strong>停车期间车身与轮速为零，W 阶段显式规划四轮独立机械轮角与驻车时长；联合优化后提前微调进入/离开轮向，消除停稳后急转。'
+      },
+      fail: {
+        status: '警示：规划未预留足够转轮时间 → 实际轮角滞后与侧向拖拽',
+        caption: '<strong>未显式规划转轮的隐患：</strong>当停车窗口不足而轮角差达数十度时，执行器无法在时间内到位，再起步瞬间产生轮胎侧向拖拽与车体冲击。'
+      }
+    };
+
+    function setSimMode(mode) {
+      simMode = mode;
+      simT = 0;
+      const btns = document.querySelectorAll('#simModeBtns .seg-btn');
+      const map = { crab: 0, stop: 1, fail: 2 };
+      btns.forEach((b, i) => b.classList.toggle('active', i === map[mode]));
+      document.getElementById('simStatusText').textContent = simMeta[mode].status;
+      document.getElementById('simCaption').innerHTML = simMeta[mode].caption;
+    }
+
+    function toggleSimPlay() {
+      simPlaying = !simPlaying;
+      document.getElementById('playPauseBtn').textContent = simPlaying ? '暂停演示' : '继续演示';
+    }
+
+    function resetSim() {
+      simT = 0;
+      if (!simPlaying) toggleSimPlay();
+    }
+
+    function drawWheel(wx, wy, angleRad, color, highlight) {
+      ctx.save();
+      ctx.translate(wx, wy);
+      ctx.rotate(angleRad);
+      ctx.fillStyle = color;
+      ctx.strokeStyle = highlight ? '#dc2626' : '#0f172a';
+      ctx.lineWidth = highlight ? 2 : 1.4;
+      ctx.beginPath();
+      ctx.roundRect(-11, -5, 22, 10, 3);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(14, 0);
+      ctx.strokeStyle = highlight ? '#dc2626' : '#1d4ed8';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawAGV(cx, cy, yaw, wheelAngles, warnFlag) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(yaw);
+      ctx.fillStyle = warnFlag ? 'rgba(254, 226, 226, 0.88)' : 'rgba(219, 234, 254, 0.88)';
+      ctx.strokeStyle = warnFlag ? '#dc2626' : '#1d4ed8';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(-36, -22, 72, 44, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(8, 0);
+      ctx.lineTo(30, 0);
+      ctx.lineTo(23, -5);
+      ctx.moveTo(30, 0);
+      ctx.lineTo(23, 5);
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+
+      const pts = [[24, -17], [24, 17], [-24, -17], [-24, 17]];
+      pts.forEach((p, idx) => {
+        drawWheel(p[0], p[1], wheelAngles[idx], warnFlag ? '#fecaca' : '#ffffff', warnFlag);
+      });
+      ctx.restore();
+    }
+
+    function renderSim() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.strokeStyle = '#f1f5f9';
+      ctx.lineWidth = 1;
+      for (let x = 0; x < canvas.width; x += 32) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+      }
+      for (let y = 0; y < canvas.height; y += 32) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+      }
+
+      ctx.fillStyle = '#ecfdf5';
+      ctx.strokeStyle = '#10b981';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.roundRect(510, 48, 96, 86, 8);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#065f46';
+      ctx.font = 'bold 12px Microsoft YaHei, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('目标工位', 558, 95);
+
+      if (simMode === 'crab') {
+        ctx.beginPath();
+        ctx.moveTo(90, 220);
+        ctx.bezierCurveTo(220, 220, 310, 92, 465, 92);
+        ctx.strokeStyle = '#93c5fd';
+        ctx.lineWidth = 3;
+        ctx.setLineDash([6, 5]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        const u = (simT % 260) / 260;
+        const p0 = { x: 90, y: 220 }, p1 = { x: 220, y: 220 }, p2 = { x: 310, y: 92 }, p3 = { x: 465, y: 92 };
+        const mu = 1 - u;
+        const x = mu**3*p0.x + 3*mu**2*u*p1.x + 3*mu*u**2*p2.x + u**3*p3.x;
+        const y = mu**3*p0.y + 3*mu**2*u*p1.y + 3*mu*u**2*p2.y + u**3*p3.y;
+        const dx = 3*mu**2*(p1.x-p0.x) + 6*mu*u*(p2.x-p1.x) + 3*u**2*(p3.x-p2.x);
+        const dy = 3*mu**2*(p1.y-p0.y) + 6*mu*u*(p2.y-p1.y) + 3*u**2*(p3.y-p2.y);
+        const moveAng = Math.atan2(dy, dx);
+
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + Math.cos(moveAng)*54, y + Math.sin(moveAng)*54);
+        ctx.strokeStyle = '#059669';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        drawAGV(x, y, 0, [moveAng, moveAng, moveAng, moveAng], false);
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '12px Microsoft YaHei, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('黑色箭头：车头朝向 (恒为 0°)', 20, 26);
+        ctx.fillStyle = '#059669';
+        ctx.fillText(`绿色射线：移动方向 (${(moveAng*180/Math.PI).toFixed(1)}°) & 四轮协同转角`, 20, 44);
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(90, 175);
+        ctx.lineTo(340, 175);
+        ctx.lineTo(465, 92);
+        ctx.strokeStyle = simMode === 'fail' ? '#fca5a5' : '#93c5fd';
+        ctx.lineWidth = 3;
+        ctx.setLineDash([6, 5]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.beginPath();
+        ctx.arc(340, 175, 7, 0, Math.PI * 2);
+        ctx.fillStyle = simMode === 'fail' ? '#dc2626' : '#7c3aed';
+        ctx.fill();
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 12px Microsoft YaHei, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('停车转轮点', 340, 206);
+
+        const cycle = simT % 300;
+        const targetAng = Math.atan2(92 - 175, 465 - 340);
+        let x = 90, y = 175, wAng = 0, warn = false, stageLabel = '';
+
+        if (cycle < 100) {
+          const r = cycle / 100;
+          x = 90 + r * 250;
+          y = 175;
+          wAng = simMode === 'stop' ? Math.max(0, (r - 0.65)/0.35) * (targetAng * 0.45) : 0;
+          stageLabel = simMode === 'stop' ? '阶段 1：减速进站（联合优化提前微调轮角）' : '阶段 1：直行接近停车点（轮角保持 0°）';
+        } else if (cycle < 190) {
+          x = 340; y = 175;
+          const r = (cycle - 100) / 90;
+          if (simMode === 'stop') {
+            wAng = targetAng * (0.45 + 0.55 * (3*r*r - 2*r*r*r));
+            stageLabel = `阶段 2：车身停稳 (v=0)，四轮按平滑曲线转向至 ${(wAng*180/Math.PI).toFixed(1)}°`;
+          } else {
+            wAng = targetAng * Math.min(0.35, r * 0.5);
+            warn = true;
+            stageLabel = '阶段 2：预留停车时间不足！轮角尚未转到位即强行起步';
+          }
+        } else {
+          const r = (cycle - 190) / 110;
+          x = 340 + r * (465 - 340);
+          y = 175 + r * (92 - 175);
+          if (simMode === 'stop') {
+            wAng = targetAng;
+            stageLabel = '阶段 3：轮角已对准，平顺再起步贴靠工位';
+          } else {
+            wAng = targetAng * (0.35 + 0.65 * r);
+            warn = r < 0.6;
+            stageLabel = warn ? '⚠ 轮角滞后！轮胎产生侧向拖拽与车体冲击' : '阶段 3：勉强追上目标方向';
+          }
+        }
+
+        drawAGV(x, y, 0, [wAng, wAng, wAng, wAng], warn);
+        ctx.fillStyle = warn ? '#dc2626' : '#0f172a';
+        ctx.font = 'bold 12.5px Microsoft YaHei, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(stageLabel, 20, 28);
+      }
+
+      if (simPlaying) simT += 1;
+      requestAnimationFrame(renderSim);
+    }
+    requestAnimationFrame(renderSim);
+
+    // =========================================================
+    // 2. 90-deg + Roll Branch = 360-deg Interactive Diagram
+    // =========================================================
+    const bCanvas = document.getElementById('branchCanvas');
+    const bCtx = bCanvas.getContext('2d');
+    let activeBranchDeg = 35;
+
+    function setBranchDeg(deg) {
+      activeBranchDeg = deg;
+      const btns = document.querySelectorAll('#branchBtns .seg-btn');
+      const map = { 35: 0, 140: 1, '-125': 2 };
+      btns.forEach((b, i) => b.classList.toggle('active', i === map[deg]));
+      drawBranchDiagram();
+    }
+
+    function drawBranchDiagram() {
+      const w = bCanvas.width, h = bCanvas.height;
+      bCtx.clearRect(0, 0, w, h);
+
+      const cx = 175, cy = 125, R = 84;
+      // Draw [-90, +90] green zone (right half) and gray zone (left half)
+      bCtx.beginPath();
+      bCtx.moveTo(cx, cy);
+      bCtx.arc(cx, cy, R, -Math.PI/2, Math.PI/2);
+      bCtx.closePath();
+      bCtx.fillStyle = 'rgba(16, 185, 129, 0.14)';
+      bCtx.fill();
+
+      bCtx.beginPath();
+      bCtx.moveTo(cx, cy);
+      bCtx.arc(cx, cy, R, Math.PI/2, 3*Math.PI/2);
+      bCtx.closePath();
+      bCtx.fillStyle = 'rgba(148, 163, 184, 0.14)';
+      bCtx.fill();
+
+      bCtx.beginPath();
+      bCtx.arc(cx, cy, R, 0, Math.PI*2);
+      bCtx.strokeStyle = '#94a3b8';
+      bCtx.lineWidth = 1.5;
+      bCtx.stroke();
+
+      // Axis
+      bCtx.beginPath();
+      bCtx.moveTo(cx, cy - R - 14); bCtx.lineTo(cx, cy + R + 14);
+      bCtx.moveTo(cx - R - 14, cy); bCtx.lineTo(cx + R + 14, cy);
+      bCtx.strokeStyle = '#cbd5e1';
+      bCtx.setLineDash([4, 3]);
+      bCtx.stroke();
+      bCtx.setLineDash([]);
+
+      bCtx.fillStyle = '#059669';
+      bCtx.font = 'bold 11.5px Microsoft YaHei, sans-serif';
+      bCtx.textAlign = 'left';
+      bCtx.fillText('机械角域 [-90°, +90°]', cx + R + 12, cy - 62);
+      bCtx.fillStyle = '#64748b';
+      bCtx.fillText('（D = +1 正向滚动）', cx + R + 12, cy - 45);
+
+      // Compute equivalent branch
+      let mechDeg = activeBranchDeg;
+      let dSign = 1;
+      if (activeBranchDeg > 90) { mechDeg = activeBranchDeg - 180; dSign = -1; }
+      else if (activeBranchDeg < -90) { mechDeg = activeBranchDeg + 180; dSign = -1; }
+
+      const desRad = -activeBranchDeg * Math.PI / 180; // screen y inverted: +deg upward
+      const mechRad = -mechDeg * Math.PI / 180;
+
+      // Desired velocity vector (blue)
+      bCtx.beginPath();
+      bCtx.moveTo(cx, cy);
+      bCtx.lineTo(cx + Math.cos(desRad)*R, cy + Math.sin(desRad)*R);
+      bCtx.strokeStyle = '#1d4ed8';
+      bCtx.lineWidth = 3;
+      bCtx.stroke();
+
+      // Mechanical wheel box at mechRad
+      bCtx.save();
+      bCtx.translate(cx, cy);
+      bCtx.rotate(mechRad);
+      bCtx.fillStyle = dSign > 0 ? '#d1fae5' : '#fef3c7';
+      bCtx.strokeStyle = dSign > 0 ? '#059669' : '#d97706';
+      bCtx.lineWidth = 2.2;
+      bCtx.beginPath();
+      bCtx.roundRect(-24, -10, 48, 20, 5);
+      bCtx.fill();
+      bCtx.stroke();
+      // arrow indicating rolling direction
+      bCtx.beginPath();
+      if (dSign > 0) {
+        bCtx.moveTo(4, 0); bCtx.lineTo(18, 0); bCtx.lineTo(12, -4); bCtx.moveTo(18, 0); bCtx.lineTo(12, 4);
+      } else {
+        bCtx.moveTo(-4, 0); bCtx.lineTo(-18, 0); bCtx.lineTo(-12, -4); bCtx.moveTo(-18, 0); bCtx.lineTo(-12, 4);
+      }
+      bCtx.strokeStyle = '#0f172a';
+      bCtx.lineWidth = 2;
+      bCtx.stroke();
+      bCtx.restore();
+
+      // Right info panel inside canvas
+      bCtx.fillStyle = '#0f172a';
+      bCtx.font = 'bold 13px Microsoft YaHei, sans-serif';
+      bCtx.fillText(`期望运动方向：${activeBranchDeg > 0 ? '+' : ''}${activeBranchDeg}°`, 320, 62);
+      bCtx.fillStyle = dSign > 0 ? '#059669' : '#d97706';
+      bCtx.fillText(`等价机械轮角：${mechDeg > 0 ? '+' : ''}${mechDeg}° (在 ±90° 内)`, 320, 92);
+      bCtx.fillText(`配套滚动分支：D = ${dSign > 0 ? '+1 (正向驱动)' : '-1 (反向驱动)'}`, 320, 118);
+
+      bCtx.fillStyle = '#475569';
+      bCtx.font = '12px Microsoft YaHei, sans-serif';
+      bCtx.fillText('实车启示（360° 无硬限位）：', 320, 156);
+      bCtx.fillText('无需强制车轮多转 180°，结合实测轮角', 320, 176);
+      bCtx.fillText('就近选出 (δ_i, D_i) 并下发同一组指令即可。', 320, 196);
+
+      document.getElementById('branchCaption').innerHTML =
+        dSign > 0
+          ? `期望速度方向 <strong>+${activeBranchDeg}°</strong> 已在 [-90°, +90°] 内，直接取机械轮角 <strong>+${mechDeg}°</strong>，驱动分支 <strong>D = +1（正转）</strong>。`
+          : `期望速度方向 <strong>${activeBranchDeg}°</strong> 超过 ±90°，等效折算为机械轮角 <strong>${mechDeg > 0 ? '+' : ''}${mechDeg}°</strong> + <strong>驱动反转（D = -1）</strong>，轮缘实际合成速度方向完全一致，且省去大幅空转！`;
+    }
+    drawBranchDiagram();
+
+    // =========================================================
+    // 3. Interactive 6-Module System Inspector
+    // =========================================================
+    const modulesData = [
+      {
+        step: '模块 ① · 感知层',
+        title: '激光感知与点云预处理',
+        badge: '<span class="badge badge-todo">待做 · 选型已定</span>',
+        done: [
+          '确定单台 Livox MID-360（360° 视场 + 内置 IMU）作为主感知源。',
+          '调研地面分割方案（GroundGrid / Patchwork++），明确平面 AGV 高度过滤原则。'
+        ],
+        todo: [
+          '接入实车/仿真 Livox driver2 点云与 IMU 数据流，完成外参及逐点时间适配。',
+          '实现自车点云滤除、地面分离与按实际车高投影规则过滤低矮/悬空障碍。'
+        ],
+        significance: [
+          '提供准确、无畸变的实时障碍点云，防止虚假地面点或自身轮廓干扰避障规划。'
+        ]
+      },
+      {
+        step: '模块 ② · 建图与定位',
+        title: '激光惯性里程计、建图与实时障碍地图',
+        badge: '<span class="badge badge-todo">待做 · 架构已定</span>',
+        done: [
+          '确定“FAST-LIO2 激光惯性里程计 + 静态二维全局栅格 + 局部滚动占据图（ROG-Map）”架构。',
+          '确立空闲 / 占据 / 未知三态查询与“同会话建图并导航”工作方式。'
+        ],
+        todo: [
+          '在录制数据包与仿真中验证 FAST-LIO2 与 MID-360 适配精度。',
+          '搭建静态全局层 + 局部实时障碍层查询接口，确保消失障碍及时清除。'
+        ],
+        significance: [
+          '保证定位与障碍地图坐标系一致，支撑突发障碍监测与实时重规划。'
+        ]
+      },
+      {
+        step: '模块 ③ · 全局/前端搜索',
+        title: '4WIS 多模式路径搜索与初值生成',
+        badge: '<span class="badge badge-partial">部分已做</span>',
+        done: [
+          '已离线移植 C-AWS C++ Hybrid-A* 前端并冻结 P2/P3 标准参考路径、滚动分支 D_i 与模式先验 M。',
+          '设计阿克曼/横移/原地旋转三模式运动基元与节点状态组织。'
+        ],
+        todo: [
+          '接入模块 ② 障碍地图碰撞检查与真实车体包络查询。',
+          '加入实测级转轮时间下界估计，并实现遇新障碍停稳后的重搜索接口。'
+        ],
+        significance: [
+          '为非凸局部优化提供拓扑正确、模式与滚动分支合理的初值，决定优化能否顺利收敛。'
+        ]
+      },
+      {
+        step: '模块 ④ · 空间约束',
+        title: '局部安全走廊构建',
+        badge: '<span class="badge badge-todo">待做 · 下一步重点</span>',
+        done: [
+          '完成基于车体几何尺寸（3.5m × 1.9m）的多圆覆盖包络方案设计与原理图绘制。'
+        ],
+        todo: [
+          '实现沿参考路径自动扩张凸可行走廊，并将转轮扫掠半径纳入保守包络。',
+          '为切换位姿释放允许移动的安全邻域，将走廊凸约束接入 GSV+W 后端。'
+        ],
+        significance: [
+          '连接离散搜索与连续优化的关键桥梁：将复杂非凸避障转为凸不等式，保障局部形状调整后仍严格无碰撞。'
+        ]
+      },
+      {
+        step: '模块 ⑤ · 局部轨迹优化（当前主攻）',
+        title: 'DPtraj 迁移与 GSV+W 协同优化',
+        badge: '<span class="badge badge-done">核心已做 · 22组+90°验证</span>',
+        done: [
+          '复现诊断 C-AWS 原后端低速尺度退化、段内转向率超限与严格零速奇异三大病灶。',
+          '迁移 DPtraj 几何—时间分离模型，构建 G→G+S→G+S+V→G+S+V+W 与增强 V 波纹抑制。',
+          '完成 P1/P2/P3 ±75° 主对照、±90° 真实重求、原地旋+斜行及动态仿真网页。'
+        ],
+        todo: [
+          '接入模块 ④ 安全走廊约束，从无障碍运动学验证推进至有障碍联合避障。',
+          '评估热启动与求解耗时，补充实车 360° 就近分支选支与转向角加速度限值。'
+        ],
+        significance: [
+          '整篇论文的核心方法与理论创新：确保低速、行驶段内与严格停车转轮阶段在四轮执行器层面的严格可执行性与时间协同。'
+        ]
+      },
+      {
+        step: '模块 ⑥ · 执行与闭环',
+        title: '跟踪控制、状态机与实车轨迹对齐',
+        badge: '<span class="badge badge-todo">待做 · 实车闭环</span>',
+        done: [
+          '明确底盘能力前提及“减速—停稳—转向—确认—起步”分阶段执行状态机设计。'
+        ],
+        todo: [
+          '在实车上标定零偏、转向速率/加速度、通信延迟与原地转轮实际时长。',
+          '实现短时域反馈跟踪器、统一指令下发（防底层私自换向）及 Isaac Sim / 实车闭环实验，将实测轨迹与仿真预设轨迹对齐对比。'
+        ],
+        significance: [
+          '验证离线理想运动学参考在真实摩擦、执行器延迟和激光噪声下的实际可跟踪性与时间收益。'
+        ]
+      }
+    ];
+
+    function selectModule(idx) {
+      document.querySelectorAll('.pipe-node').forEach((el, i) => el.classList.toggle('active', i === idx));
+      const m = modulesData[idx];
+      document.getElementById('pipeDetailPanel').innerHTML = `
+        <div class="detail-head">
+          <div>
+            <div style="font-size:12px; font-weight:700; color:var(--primary);">${m.step}</div>
+            <h3 style="font-size:19px; margin-top:2px;">${m.title}</h3>
+          </div>
+          <div>${m.badge}</div>
+        </div>
+        <div class="detail-cols">
+          <div class="detail-box" style="border-top:3px solid var(--done);">
+            <h4><span style="color:var(--done);">●</span> 已做工作</h4>
+            <ul>${m.done.map(x => `<li>${x}</li>`).join('')}</ul>
+          </div>
+          <div class="detail-box" style="border-top:3px solid var(--partial);">
+            <h4><span style="color:var(--partial);">●</span> 待做工作</h4>
+            <ul>${m.todo.map(x => `<li>${x}</li>`).join('')}</ul>
+          </div>
+          <div class="detail-box" style="border-top:3px solid var(--primary);">
+            <h4><span style="color:var(--primary);">●</span> 在系统中的意义</h4>
+            <ul>${m.significance.map(x => `<li>${x}</li>`).join('')}</ul>
+          </div>
+        </div>
+      `;
+    }
+    selectModule(4);
+
+    function filterMatrix(status, btn) {
+      btn.parentElement.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.querySelectorAll('#matrixTable tbody tr').forEach(tr => {
+        tr.style.display = (status === 'all' || tr.dataset.status === status) ? '' : 'none';
+      });
+    }
+
+    function switchTab(tabId, btn) {
+      btn.parentElement.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.querySelectorAll('#local-opt .tab-pane').forEach(p => {
+        p.classList.toggle('active', p.id === tabId);
+      });
+    }
+
+    function selectScenario(scene, btn) {
+      btn.parentElement.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.querySelectorAll('#expTable tbody tr').forEach(tr => {
+        tr.style.display = (scene === 'all' || tr.dataset.scene === scene) ? '' : 'none';
+      });
+    }
+  </script>
+</body>
+</html>

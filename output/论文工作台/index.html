@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="四轮独立转向 AGV 毕业论文工作台">
+  <title>论文工作台 · 四轮独立转向 AGV</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="vendor/katex.js"></script>
+  <script defer src="seed.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">∑</span><span><strong>论文工作台</strong><small>四轮独立转向 AGV</small></span></div>
+    <div class="top-actions">
+      <button id="search-open" class="quiet outlined" type="button"><span class="search-icon" aria-hidden="true"></span> 搜索资料 <kbd>Ctrl K</kbd></button>
+      <button id="export-open" class="quiet outlined" type="button">备份与导出</button>
+    </div>
+  </header>
+  <div class="workspace">
+    <aside class="rail">
+      <div class="rail-heading"><span>论文章节</span><span id="chapter-count"></span></div>
+      <nav id="chapters" aria-label="论文章节"></nav>
+      <div class="rail-footer"><span id="save-indicator" class="save-dot"></span><span id="save-state" role="status">正在加载资料</span></div>
+    </aside>
+    <main class="reader" id="reader" tabindex="-1">
+      <header class="section-intro">
+        <div id="breadcrumb" class="breadcrumb"></div>
+        <h1 id="section-title">正在打开论文工作台</h1>
+        <p id="section-summary"></p>
+        <div id="section-toolbar" class="section-toolbar" hidden>
+          <button class="primary" id="add-formula" type="button"><span aria-hidden="true">∑</span> 插入公式</button>
+          <button class="quiet outlined" id="add-text" type="button"><span aria-hidden="true">+</span> 写笔记</button>
+          <button class="quiet outlined" id="add-source" type="button"><span aria-hidden="true">+</span> 记来源</button>
+          <button id="edit-section" type="button" class="text-button toolbar-edit">编辑小节</button>
+        </div>
+      </header>
+      <section class="records" id="records" aria-label="本节记录"></section>
+    </main>
+    <aside class="outline">
+      <div class="outline-header"><strong>本节目录</strong><small id="record-count"></small></div>
+      <nav id="outline-list" aria-label="本节记录"></nav>
+      <div class="nearby" id="nearby" hidden></div>
+    </aside>
+  </div>
+  <dialog id="entry-dialog" aria-labelledby="editor-heading">
+    <form id="entry-form">
+      <div class="dialog-head"><div><span id="editor-section" class="dialog-eyebrow"></span><h2 id="editor-heading"></h2></div><button class="icon-button" type="button" data-close aria-label="关闭">×</button></div>
+      <div class="dialog-body">
+        <label for="entry-title">标题</label>
+        <input id="entry-title" maxlength="220" required placeholder="给这一步或这条资料取个名字">
+        <div id="editor-math" hidden>
+          <label for="entry-latex">LaTeX 源码</label>
+          <textarea id="entry-latex" rows="4" maxlength="180000" spellcheck="false" class="tex-input" placeholder="\mathbf q_i(t)=\mathbf B_i(s)\dot s"></textarea>
+          <div class="preview-label">公式预览</div>
+          <div id="entry-preview" class="math-box live-math"></div>
+        </div>
+        <div id="editor-source" hidden>
+          <label for="entry-link">链接或文件路径</label>
+          <input id="entry-link" maxlength="1500" placeholder="https://… 或 D:/…">
+        </div>
+        <label for="entry-text" id="entry-text-label">记录内容</label>
+        <textarea id="entry-text" rows="5" maxlength="180000" placeholder="写下结论、适用条件或待办"></textarea>
+      </div>
+      <div class="dialog-footer"><button type="button" data-close class="quiet outlined">取消</button><button type="submit" class="primary">保存记录</button></div>
+    </form>
+  </dialog>
+  <dialog id="section-dialog" aria-labelledby="section-editor-title">
+    <form id="section-form">
+      <div class="dialog-head"><div><span id="section-editor-chapter" class="dialog-eyebrow"></span><h2 id="section-editor-title"></h2></div><button class="icon-button" type="button" data-close aria-label="关闭">×</button></div>
+      <div class="dialog-body">
+        <label for="section-name">小节名称</label>
+        <input id="section-name" maxlength="120" required placeholder="例如 舵轮响应试验">
+        <label for="section-description">小节说明</label>
+        <textarea id="section-description" rows="4" placeholder="记录本节要回答的问题"></textarea>
+      </div>
+      <div class="dialog-footer"><button type="button" data-close class="quiet outlined">取消</button><button type="submit" class="primary">保存小节</button></div>
+    </form>
+  </dialog>
+  <dialog id="search-dialog" aria-labelledby="search-heading">
+    <div class="dialog-head"><h2 id="search-heading">搜索论文资料</h2><button class="icon-button" type="button" data-close aria-label="关闭">×</button></div>
+    <div class="dialog-body search-body"><label for="query" class="sr-only">搜索标题、笔记和 LaTeX</label><input id="query" type="search" placeholder="搜索标题、笔记和 LaTeX"><div id="search-results" aria-live="polite"></div></div>
+  </dialog>
+  <dialog id="export-dialog" aria-labelledby="backup-heading">
+    <div class="dialog-head"><h2 id="backup-heading">备份与导出</h2><button class="icon-button" type="button" data-close aria-label="关闭">×</button></div>
+    <div class="dialog-body backup-body">
+      <p id="backup-location"></p>
+      <button class="backup-action" id="download-markdown" type="button"><strong>导出全文 Markdown</strong><small>保留章节层级、说明和 LaTeX 公式，便于继续写作。</small></button>
+      <button class="backup-action" id="download-json" type="button"><strong>下载 JSON 备份</strong><small>保存所有小节、记录与公式源码。</small></button>
+      <button class="backup-action" id="restore-json" type="button"><strong>从 JSON 恢复</strong><small>导入一份此前保存的工作台备份。</small></button>
+      <input id="restore-file" type="file" accept=".json,application/json" hidden>
+    </div>
+  </dialog>
+  <div id="toast" class="toast" role="status" hidden></div>
+</body>
+</html>
