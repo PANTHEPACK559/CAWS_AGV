@@ -564,7 +564,7 @@
       </div>
       <h1>四轮独立转向 AGV 的激光感知与避障轨迹规划</h1>
       <p class="hero-subtitle">
-        整体目标构建“环境感知建图 → 多模式路径规划 → 安全走廊 → 局部轨迹优化 → 控制执行”的闭环系统。现阶段集中突破第 ⑤ 部分（低速、停车与再起步局部优化），完成 DPtraj 几何—时间模型迁移与 <code class="mono">GSV+W</code> 协同优化，并梳理清楚了<strong>规划/优化/实测时间关系、方法学术来源、模型失效与物理限制、±75°/±90° 仿真到实车 360° 无硬限位转换</strong>以及<strong>后续实车与安全走廊建设规划</strong>。
+        整体目标构建“环境感知建图 → C-AWS 通用 Hybrid-A* 前端（基于可行 ICM 采样） → 安全走廊 → 局部轨迹优化 → 控制执行”的闭环系统。现阶段集中突破第 ⑤ 部分（低速、停车与再起步局部优化），完成 DPtraj 几何—时间模型迁移与 <code class="mono">GSV+W</code> 协同优化，并梳理清楚了<strong>规划/优化/实测时间关系、方法学术来源、模型失效与物理限制、±75°/±90° 仿真到实车 360° 无硬限位转换</strong>以及<strong>后续实车与安全走廊建设规划</strong>。
       </p>
 
       <div class="hero-actions">
@@ -685,8 +685,8 @@
           <span><span class="badge badge-todo">待做 · 架构已定</span></span>
         </button>
         <button class="pipe-node" data-idx="2" onclick="selectModule(2)">
-          <span class="pipe-step">模块 ③ · 全局规划</span>
-          <span class="pipe-title">多模式路径搜索</span>
+          <span class="pipe-step">模块 ③ · 全局/前端规划</span>
+          <span class="pipe-title">C-AWS 通用 Hybrid-A* 前端</span>
           <span><span class="badge badge-partial">部分已做</span></span>
         </button>
         <button class="pipe-node" data-idx="3" onclick="selectModule(3)">
@@ -746,11 +746,11 @@
                 <td>保障定位与障碍地图坐标系一致，为重规划和避障碰撞检查提供统一世界基准。</td>
               </tr>
               <tr data-status="partial">
-                <td><strong>③ 全局/前端路径</strong><br/><span style="font-size:12px; color:var(--text-muted);">4WIS 多模式搜索</span></td>
+                <td><strong>③ 全局/前端路径</strong><br/><span style="font-size:12px; color:var(--text-muted);">C-AWS 通用 Hybrid-A*（可行 ICM 采样）</span></td>
                 <td><span class="badge badge-partial">部分已做</span></td>
-                <td>已移植 C-AWS C++ Hybrid-A* 离线前端并冻结 P2/P3 参考路径、滚动分支 <code class="mono">D_i</code> 与模式先验 <code class="mono">M</code>；完成 4WIS 多模式（阿克曼/横移/原地旋转）节点状态与切换代价设计。</td>
+                <td>已移植 C-AWS C++ 通用 Hybrid-A* 离线前端（基于可行 ICM 采样，不局限于固定阿克曼/横移/原地旋转三模式）并冻结 P2/P3 参考路径、滚动分支 <code class="mono">D_i</code> 与离散段先验 <code class="mono">M</code>。</td>
                 <td>接入模块 ② 二维障碍地图碰撞查询与真实车体包络；加入实测级停车转轮耗时下界；打通遇新障碍后从实测状态的快速重搜索接口。</td>
-                <td>决定拓扑路径、模式切换序列与合法分支初值，避免非凸后端优化陷入局部极小或不可行分支。</td>
+                <td>决定拓扑路径、连续/非阿克曼混合运动初值与合法滚动分支，避免非凸后端优化陷入局部极小或不可行分支。</td>
               </tr>
               <tr data-status="todo">
                 <td><strong>④ 安全走廊建立</strong><br/><span style="font-size:12px; color:var(--text-muted);">多圆包络凸空间</span></td>
@@ -822,9 +822,9 @@
               <tbody>
                 <tr>
                   <td><strong>C-AWS</strong><br/><span style="font-size:12px; color:var(--text-muted);">IROS 2024</span></td>
-                  <td>提供 4WIS 刚体轮速运动学映射、Hybrid-A* 搜索前端、模式切换零速关键帧及轮端约束问题起点。</td>
+                  <td>提供基于可行 ICM 采样的通用 Hybrid-A* 前端、4WIS 刚体轮端运动学映射、模式切换零速关键帧及轮端约束问题起点。</td>
                   <td>未归一化方向约束在低速下尺度塌缩；节点约束不保段内；严格零速时 <code class="mono">atan2 / vx/|vx|</code> 数值奇异；缺少独立停车转轮曲线与时长耦合。</td>
-                  <td>离线复现并定位三大实测缺陷；保留其前端参考、物理限值与滚动分支框架，重构整个连续优化后端。</td>
+                  <td>保留其通用 Hybrid-A* 前端、物理限值与滚动分支框架；离线复现并定位三大实测缺陷，重构整个连续优化后端。</td>
                 </tr>
                 <tr>
                   <td><strong>DPtraj</strong><br/><span style="font-size:12px; color:var(--text-muted);">Science Robotics 2025</span></td>
@@ -833,10 +833,10 @@
                   <td>针对 4WIS 保留 <code class="mono">[x(ξ), y(ξ), ψ(ξ)]</code> 三分量五次 Hermite 几何 + 五次 Bernstein 单调时钟，重新推导轮向解析表达与连续导数。</td>
                 </tr>
                 <tr>
-                  <td><strong>4WIS 多模式框架</strong><br/><span style="font-size:12px; color:var(--text-muted);">多模式前端与走廊思路</span></td>
-                  <td>提供阿克曼/横移/原地旋转三类模式组织、以及基于多圆覆盖的安全走廊构造思路。</td>
-                  <td>前端搜索代价仅做粗略转轮耗时估计，无法自动保障段内连续瞬时率及切换前后的协同优化。</td>
-                  <td>计划采用其多模式与走廊组织作为模块 ③/④ 骨架，并在后端构建固定模式序列下的运动—停车协同优化器。</td>
+                  <td><strong>4WIS 多模式与安全走廊文献</strong><br/><span style="font-size:12px; color:var(--text-muted);">走廊构建与多圆包络思路</span></td>
+                  <td>提供基于多圆覆盖车体包络的安全走廊构造思路（其常规前端常以阿克曼/横移/原地旋转三模式组织）。</td>
+                  <td>固定三模式搜索仅覆盖 4WIS 特例，无法充分发挥一般非阿克曼混合运动优势，且前端粗略转轮耗时无法保障段内连续瞬时率。</td>
+                  <td><strong>明确舍弃固定三模式前端</strong>，主线统一为 C-AWS 通用 Hybrid-A*（可行 ICM 采样）；仅借鉴其多圆安全走廊思路，并在 GSV+W 后端构建避障与切换协同优化器。</td>
                 </tr>
                 <tr style="background: var(--done-soft);">
                   <td><strong>本人核心后端</strong><br/><span style="font-size:12px; color:var(--done); font-weight:700;">G + S + V + W</span></td>
@@ -1466,11 +1466,11 @@
 
         <div class="road-card">
           <div class="road-phase">阶段 B · 前端搜索与重规划</div>
-          <h3 style="font-size:16px;">4WIS 多模式前端完善</h3>
+          <h3 style="font-size:16px;">C-AWS 通用 Hybrid-A* 前端完善</h3>
           <p style="font-size:13px; color:var(--text-secondary); margin:0;">升级第 ③ 部分，对接实时障碍图。</p>
           <ul>
-            <li>为 Hybrid-A* 接入二维障碍碰撞检查与车体包络查询。</li>
-            <li>实现“阿克曼 / 蟹行 / 原地旋转”基元搜索及实测级转轮时间代价。</li>
+            <li>为基于可行 ICM 采样的 C-AWS 通用 Hybrid-A* 接入二维障碍碰撞检查与车体包络查询。</li>
+            <li>完善可行 ICM 运动基元搜索及实测级转轮时间与停轮耗时下界代价。</li>
             <li>加入遇新障碍安全刹停、停稳后从实测状态发起重规划的闭环调度。</li>
           </ul>
         </div>
@@ -1511,6 +1511,10 @@
         <a class="ref-item" href="file:///d:/llx/%E6%AF%95%E8%AE%BE%E9%80%89%E9%A2%98/output/%E8%AE%BA%E6%96%87%E5%B7%A5%E4%BD%9C%E5%8F%B0/index.html">
           <div class="ref-title">五章论文记录与可编辑/复制 LaTeX 工作台</div>
           <div class="ref-path">output/论文工作台/index.html（支持点击公式直接修改、复制 LaTeX 与导出 Markdown）</div>
+        </a>
+        <a class="ref-item" href="file:///d:/llx/%E6%AF%95%E8%AE%BE%E9%80%89%E9%A2%98/output/%E5%9B%9B%E8%BD%AE%E7%8B%AC%E7%AB%8B%E8%BD%AC%E5%90%91%E9%81%BF%E9%9A%9C%E4%BB%BF%E7%9C%9F/index.html">
+          <div class="ref-title">室内激光感知 + 安全走廊避障仿真展示</div>
+          <div class="ref-path">output/四轮独立转向避障仿真/index.html（像素点云、安全走廊、四轮状态与基线对比）</div>
         </a>
         <a class="ref-item" href="file:///d:/llx/%E6%AF%95%E8%AE%BE%E9%80%89%E9%A2%98/output/%E5%9B%9B%E8%BD%AE%E7%8B%AC%E7%AB%8B%E8%BD%AC%E5%90%91%E4%BB%BF%E7%9C%9F/index.html">
           <div class="ref-title">P1/P2/P3 交互式仿真动态图网页</div>
@@ -1919,18 +1923,18 @@
       },
       {
         step: '模块 ③ · 全局/前端搜索',
-        title: '4WIS 多模式路径搜索与初值生成',
+        title: 'C-AWS 通用 Hybrid-A* 前端（可行 ICM 采样）',
         badge: '<span class="badge badge-partial">部分已做</span>',
         done: [
-          '已离线移植 C-AWS C++ Hybrid-A* 前端并冻结 P2/P3 标准参考路径、滚动分支 D_i 与模式先验 M。',
-          '设计阿克曼/横移/原地旋转三模式运动基元与节点状态组织。'
+          '已离线移植 C-AWS C++ 通用 Hybrid-A* 前端（基于可行 ICM 采样），并冻结 P2/P3 标准参考路径、滚动分支 D_i 与离散段先验 M。',
+          '明确前端不局限于固定阿克曼/横移/原地旋转三模式，而直接面向受限 4WIS 可行运动空间输出通用初值。'
         ],
         todo: [
           '接入模块 ② 障碍地图碰撞检查与真实车体包络查询。',
           '加入实测级转轮时间下界估计，并实现遇新障碍停稳后的重搜索接口。'
         ],
         significance: [
-          '为非凸局部优化提供拓扑正确、模式与滚动分支合理的初值，决定优化能否顺利收敛。'
+          '为非凸局部优化提供拓扑正确、不局限于固定三模式且滚动分支合理的通用初值，决定优化能否顺利收敛。'
         ]
       },
       {
